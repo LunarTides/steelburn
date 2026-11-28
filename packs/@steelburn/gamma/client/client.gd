@@ -1,9 +1,14 @@
+extends ClientCompanion
+
 func _ready():
-	Socket.packed_recieved.connect(_on_packet_recieved)
 	print("companion loaded")
 
 
-func _on_packet_recieved(packet: ResponsePacket):
+func _on_packet_received(packet: ResponsePacket):
 	if packet.type == "gamma_high_score_start":
 		var text = packet.data.text
 		print(text)
+
+		var CONTROL: PackedScene = import("./control.tscn")
+		var control = CONTROL.instantiate()
+		add_child(control)

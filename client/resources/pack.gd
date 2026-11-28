@@ -75,11 +75,13 @@ func load_companion():
 		return
 	
 	var client_script: GDScript = load(client_path)
-	# Add "extends Node" to script if not there already.
+	# Add "extends ClientCompanion" to script if not there already.
 	if client_script.get_instance_base_type() == &"RefCounted":
-		client_script.source_code = "extends Node\n\n%s" % client_script.source_code
+		client_script.source_code = "extends ClientCompanion\n\n%s" % client_script.source_code
 		client_script.reload()
 	
 	var client_node: Node = Node.new()
 	client_node.set_script(client_script)
+	client_node.pack = self
+	Socket.packed_recieved.connect(client_node._on_packet_received)
 	Game.add_child(client_node)
