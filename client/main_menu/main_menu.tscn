@@ -4,6 +4,8 @@
 [ext_resource type="Script" uid="uid://ci0mgvrliy2dw" path="res://main_menu/main_menu.gd" id="1_bws42"]
 [ext_resource type="Script" uid="uid://7sqy2l8p5tdd" path="res://main_menu/server.gd" id="1_oa53l"]
 [ext_resource type="Script" uid="uid://c4gbbya1ls2ex" path="res://resources/server.gd" id="2_d3a7t"]
+[ext_resource type="Script" uid="uid://4jfpq31m1hv6" path="res://main_menu/packs_panel.gd" id="5_3f7m4"]
+[ext_resource type="PackedScene" uid="uid://c18mycevrn3ab" path="res://main_menu/pack.tscn" id="6_6tl50"]
 
 [sub_resource type="Resource" id="Resource_3shxk"]
 script = ExtResource("2_d3a7t")
@@ -210,4 +212,45 @@ offset_right = 40.0
 offset_bottom = 23.0
 text = "TODO"
 
+[node name="PacksPanel" type="PanelContainer" parent="." unique_id=1948265151 node_paths=PackedStringArray("file_dialog", "packs_container")]
+custom_minimum_size = Vector2(450, 780)
+layout_mode = 0
+offset_right = 450.0
+offset_bottom = 780.0
+script = ExtResource("5_3f7m4")
+file_dialog = NodePath("FileDialog")
+packs_container = NodePath("ScrollContainer/PacksContainer")
+
+[node name="ScrollContainer" type="ScrollContainer" parent="PacksPanel" unique_id=2052542644]
+layout_mode = 2
+
+[node name="PacksContainer" type="VBoxContainer" parent="PacksPanel/ScrollContainer" unique_id=1568677186]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 0
+
+[node name="Pack" parent="PacksPanel/ScrollContainer/PacksContainer" unique_id=1471300360 instance=ExtResource("6_6tl50")]
+layout_mode = 2
+
+[node name="Pack2" parent="PacksPanel/ScrollContainer/PacksContainer" unique_id=1381906461 instance=ExtResource("6_6tl50")]
+layout_mode = 2
+
+[node name="DirectImportButton" type="Button" parent="PacksPanel" unique_id=184682165]
+layout_mode = 2
+size_flags_vertical = 8
+text = "Direct Import"
+
+[node name="FileDialog" type="FileDialog" parent="PacksPanel" unique_id=1457998248]
+oversampling_override = 1.0
+title = "Open a File"
+position = Vector2i(0, 36)
+file_mode = 0
+display_mode = 1
+access = 2
+filters = PackedStringArray("pack.toml")
+use_native_dialog = true
+
 [connection signal="pressed" from="ServersPanel/VBoxContainer/ServerListButtons/ConnectButton" to="ServersPanel/VBoxContainer/ServerList" method="_on_connect_button_pressed"]
+[connection signal="pressed" from="PacksPanel/DirectImportButton" to="PacksPanel" method="_on_direct_import_button_pressed"]
+[connection signal="file_selected" from="PacksPanel/FileDialog" to="PacksPanel" method="_on_file_dialog_file_selected"]

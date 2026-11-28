@@ -36,6 +36,13 @@ func start():
 	playing = true
 	our_turn = player.is_starting_player
 	get_tree().change_scene_to_packed(GAME)
+	
+	# TODO: Don't do this.
+	Packs.loaded_packs = Packs.packs
+	
+	for pack: Pack in Packs.loaded_packs:
+		pack.load_companion()
+	
 	started.emit()
 
 

@@ -1,5 +1,6 @@
 func _ready():
 	Socket.packed_recieved.connect(_on_packet_recieved)
+	print("companion loaded")
 
 
 func _on_packet_recieved(packet: ResponsePacket):

@@ -25,6 +25,10 @@ extends Resource
 	set(value):
 		cards = value
 		emit_changed()
+@export var path: String:
+	set(value):
+		path = value
+		emit_changed()
 
 
 static func create_from_dict(dict: Dictionary) -> Pack:
@@ -42,3 +46,40 @@ static func create_from_dict(dict: Dictionary) -> Pack:
 		
 		pack.set(key, value)
 	return pack
+
+
+static func create_from_path(path: String) -> Pack:
+	if not path.ends_with("pack.toml"):
+		push_error("Not a valid path to 'pack.toml': %s" % path)
+		return null
+	
+	var contents = FileAccess.get_file_as_string(path)
+	# TODO: Parse toml file.
+	
+	var pack = Pack.new()
+	pack.path = path
+	pack.name = "temp"
+	pack.author = "temp"
+	pack.description = "temp"
+	pack.license = "temp"
+	pack.version = "temp"
+	return pack
+
+
+func load_companion():
+	if not path:
+		return
+	
+	var client_path := path.get_base_dir().path_join("client").path_join("client.gd")
+	if not FileAccess.file_exists(client_path):
+		return
+	
+	var client_script: GDScript = load(client_path)
+	# Add "extends Node" to script if not there already.
+	if client_script.get_instance_base_type() == &"RefCounted":
+		client_script.source_code = "extends Node\n\n%s" % client_script.source_code
+		client_script.reload()
+	
+	var client_node: Node = Node.new()
+	client_node.set_script(client_script)
+	Game.add_child(client_node)

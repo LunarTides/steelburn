@@ -1,0 +1,56 @@
+[gd_scene format=3 uid="uid://c18mycevrn3ab"]
+
+[ext_resource type="Script" uid="uid://bef3yo8puf0rr" path="res://main_menu/pack.gd" id="1_5naga"]
+
+[sub_resource type="LabelSettings" id="LabelSettings_nbr8c"]
+font_size = 12
+font_color = Color(0.63179815, 0.63179815, 0.63179815, 1)
+
+[sub_resource type="LabelSettings" id="LabelSettings_utped"]
+font_size = 12
+
+[node name="Pack" type="MarginContainer" unique_id=1471300360 node_paths=PackedStringArray("name_label", "author_label", "cards_label")]
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+script = ExtResource("1_5naga")
+name_label = NodePath("PanelContainer/VBoxContainer/HBoxContainer/NameLabel")
+author_label = NodePath("PanelContainer/VBoxContainer/AuthorLabel")
+cards_label = NodePath("PanelContainer/VBoxContainer/CardsLabel")
+
+[node name="PanelContainer" type="PanelContainer" parent="." unique_id=1509406664]
+layout_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="PanelContainer" unique_id=432924516]
+layout_mode = 2
+
+[node name="HBoxContainer" type="HBoxContainer" parent="PanelContainer/VBoxContainer" unique_id=810385241]
+layout_mode = 2
+
+[node name="NameLabel" type="Label" parent="PanelContainer/VBoxContainer/HBoxContainer" unique_id=1815247117]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "epsilon v0.1.0"
+horizontal_alignment = 1
+
+[node name="DeleteButton" type="Button" parent="PanelContainer/VBoxContainer/HBoxContainer" unique_id=1007054689]
+layout_mode = 2
+size_flags_horizontal = 8
+theme_override_colors/font_color = Color(0.8745098, 0, 0, 1)
+theme_override_colors/font_focus_color = Color(0.9911799, 6.208867e-06, 1.347661e-06, 1)
+theme_override_colors/font_pressed_color = Color(0.9911799, 6.208867e-06, 1.347661e-06, 1)
+theme_override_colors/font_hover_color = Color(0.5764706, 0, 0, 1)
+text = "x"
+flat = true
+
+[node name="AuthorLabel" type="Label" parent="PanelContainer/VBoxContainer" unique_id=754900262]
+layout_mode = 2
+text = "by @steelburn"
+label_settings = SubResource("LabelSettings_nbr8c")
+
+[node name="CardsLabel" type="Label" parent="PanelContainer/VBoxContainer" unique_id=1893277112]
+layout_mode = 2
+text = "2 Cards"
+label_settings = SubResource("LabelSettings_utped")
+
+[connection signal="pressed" from="PanelContainer/VBoxContainer/HBoxContainer/DeleteButton" to="." method="_on_delete_button_pressed"]
