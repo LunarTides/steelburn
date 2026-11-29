@@ -154,6 +154,14 @@ impl LuaUserData for LuaCard {
             Ok(())
         });
 
+        fields.add_field_method_get("owner", |_, this| {
+            if let Some(ref owner) = this.card.lock().unwrap().owner {
+                Ok(<SharedPlayer as Into<LuaPlayer>>::into(owner.clone()))
+            } else {
+                Err(LuaError::runtime("This card doesn't have an owner."))
+            }
+        });
+
         fields.add_field_method_get("attack", |_, this| Ok(this.card.lock().unwrap().attack));
         fields.add_field_method_set("attack", |_, this, val| {
             this.card.lock().unwrap().set_attack(val);

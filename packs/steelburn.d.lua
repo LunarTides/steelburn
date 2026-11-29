@@ -8,6 +8,7 @@
 ---@field id string
 ---@field attack number
 ---@field health number
+---@field owner Player
 Card = {}
 
 ---Called when the card is played from the player's hand.

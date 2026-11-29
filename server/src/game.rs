@@ -5,7 +5,7 @@ use ulid::Ulid;
 
 use crate::{
     Shared,
-    card::SharedCard,
+    card::{Card, SharedCard},
     card_collection::CardCollection,
     netcode::{
         net::{SharedPlayerInfo, Tx},
@@ -127,6 +127,7 @@ impl Game {
 
         let mut player2 = self.player2.lock().unwrap();
         player2.draw_cards(4, response);
+        drop(player2);
 
         // Create the coin.
         // TODO: Don't rely on epsilon.
@@ -137,9 +138,14 @@ impl Game {
             .unwrap()
             .lock()
             .unwrap();
-        let the_coin = pack.cards.get_with_id("The Coin").unwrap();
+        let the_coin = pack
+            .cards
+            .get_with_id("The Coin", Some(&self.player2))
+            .unwrap();
         // TODO: Make doing this easier.
-        let the_coin = &the_coin.lock().unwrap().clone().into();
+        let the_coin: &SharedCard = &the_coin.lock().unwrap().clone().into();
+
+        let mut player2 = self.player2.lock().unwrap();
         player2.add_to_hand(the_coin);
         if let Some(response) = response {
             response.send_new_cards_packet(

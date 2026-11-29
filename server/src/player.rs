@@ -110,8 +110,7 @@ impl Player {
         let info_lock = info_clone.lock().unwrap();
         drop(player_lock);
 
-        let deck = CardCollection::from_deckcode(game, info_lock.deckcode.as_str())?;
-        deck.set_owner(Some(&player));
+        let deck = CardCollection::from_deckcode(game, info_lock.deckcode.as_str(), Some(&player))?;
         for card in &deck {
             let mut card_lock = card.lock().unwrap();
             // NOTE: We don't use `set_location` here since we don't want it to be stored in the card's changes.

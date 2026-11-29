@@ -555,10 +555,11 @@ fn cheat_new_card(info: &Info, mut response: ResponsePacket) {
         return;
     };
     let pack_lock = pack.lock().unwrap();
-    let Some(card) = pack_lock.cards.get_with_id(card_id) else {
+
+    let player = game_lock.get_player_from_peer(info.peer).unwrap();
+    let Some(card) = pack_lock.cards.get_with_id(card_id, Some(&player)) else {
         response.error = Some(format!("No card with id '{card_id}' in this pack."));
 
-        let player = game_lock.get_player_from_peer(info.peer).unwrap();
         let mut player_lock = player.lock().unwrap();
         response.is_starting_player = player_lock.is_starting_player;
         // TODO: Is unwrap safe here?
@@ -569,9 +570,7 @@ fn cheat_new_card(info: &Info, mut response: ResponsePacket) {
     let card = &card.lock().unwrap().clone().into();
     drop(pack_lock);
 
-    let player = game_lock.get_player_from_peer(info.peer).unwrap();
     let mut player_lock = player.lock().unwrap();
-
     player_lock.add_to_hand(card);
     response.send_new_cards_packet(
         &mut player_lock,

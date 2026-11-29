@@ -81,7 +81,11 @@ impl CardCollection {
     }
 
     /// Creates a card collection from a deckcode.
-    pub fn from_deckcode(game: &SharedGame, deckcode: &str) -> Result<Self, Box<dyn Error>> {
+    pub fn from_deckcode(
+        game: &SharedGame,
+        deckcode: &str,
+        owner: Option<&SharedPlayer>,
+    ) -> Result<Self, Box<dyn Error>> {
         if deckcode == "debug" {
             let mut cards = vec![];
 
@@ -92,7 +96,7 @@ impl CardCollection {
                 .ok_or_else(|| -> Box<dyn Error> { Box::from("@steelburn/epsilon not found.") })?
                 .lock()
                 .unwrap();
-            let sheep = pack.cards.get_with_id("Sheep").unwrap().clone();
+            let sheep = pack.cards.get_with_id("Sheep", owner).unwrap().clone();
             drop(pack);
             drop(game_lock);
 
@@ -178,9 +182,18 @@ impl CardCollection {
     }
 
     /// Returns the first instance of the card with the specified id, if any.
-    /// This locks all card mutexes in the collection.
-    pub fn get_with_id(&self, id: &str) -> Option<&SharedCard> {
-        self.cards.iter().find(|card| card.lock().unwrap().id == id)
+    /// This locks all card mutexes in the collection. It also locks the player, if specified.
+    pub fn get_with_id(&self, id: &str, player: Option<&SharedPlayer>) -> Option<&SharedCard> {
+        let card = self
+            .cards
+            .iter()
+            .find(|card| card.lock().unwrap().id == id)?;
+        if let Some(player) = player {
+            let mut card = card.lock().unwrap();
+            card.owner = Some(player.clone());
+            card.is_starting_player = player.lock().unwrap().is_starting_player;
+        }
+        Some(card)
     }
 
     /// Returns the card with the specified hash, if any.
