@@ -17,12 +17,16 @@ func _ready() -> void:
 
 func add_pack(pack: Pack):
 	packs.append(pack)
+	pack.load_companion()
+	
 	pack_added.emit(pack)
 	save_packs()
 
 
 func remove_pack(pack: Pack):
 	packs.erase(pack)
+	pack.unload_companion()
+	
 	pack_removed.emit(pack)
 	save_packs()
 
@@ -41,5 +45,8 @@ func load_packs():
 	var p = config.get_value("packs", "packs", [])
 	if p:
 		packs = p
+		
+		for pack in packs:
+			pack.load_companion()
 	
 	packs_loaded.emit()

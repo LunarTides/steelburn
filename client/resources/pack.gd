@@ -31,6 +31,9 @@ extends Resource
 		emit_changed()
 
 
+var companion: ClientCompanion
+
+
 static func create_from_dict(dict: Dictionary) -> Pack:
 	var pack := Pack.new()
 	for key in dict.keys():
@@ -80,8 +83,13 @@ func load_companion():
 		client_script.source_code = "extends ClientCompanion\n\n%s" % client_script.source_code
 		client_script.reload()
 	
-	var client_node: Node = Node.new()
-	client_node.set_script(client_script)
-	client_node.pack = self
-	Socket.packed_recieved.connect(client_node._on_packet_received)
-	Game.add_child(client_node)
+	companion = ClientCompanion.new()
+	companion.set_script(client_script)
+	companion.pack = self
+	Socket.packed_recieved.connect(companion._on_packet_received)
+	Packs.add_child(companion)
+
+
+func unload_companion():
+	if is_instance_valid(companion):
+		companion.queue_free()

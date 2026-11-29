@@ -1,6 +1,10 @@
 extends ClientCompanion
 
 func _ready():
+	print("companion ready")
+
+
+func _load():
 	print("companion loaded")
 
 

@@ -41,7 +41,8 @@ func start():
 	Packs.loaded_packs = Packs.packs
 	
 	for pack: Pack in Packs.loaded_packs:
-		pack.load_companion()
+		if is_instance_valid(pack.companion):
+			pack.companion._load()
 	
 	started.emit()
 
