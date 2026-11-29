@@ -204,12 +204,31 @@ impl ResponsePacket {
             changes.insert(hash.clone(), HashMap::new());
         }
 
-        let chgs = changes.get_mut(&hash).unwrap();
-        for (k, v) in card_lock.changes.clone() {
-            chgs.insert(k, v);
-        }
+        let new_changes = card_lock.changes.clone();
 
+        let chgs = changes.get_mut(&hash).unwrap();
+        chgs.extend(new_changes.clone());
         card_lock.changes.clear();
+
+        // TODO: When we add a graveyard, this should be added here.
+        if card_lock.location == Location::Board || card_lock.location == Location::Oblivion {
+            if (!card_lock.has_sent_to_player1 && !player.is_starting_player)
+                || (!card_lock.has_sent_to_player2 && player.is_starting_player)
+            {
+                // The opponent hasn't recieved any information about this card before. It is unknown, so don't send any changes.
+                return;
+            }
+
+            // The card is on the board. Also send the changes to the opponent.
+            // If the card has been oblivionated, changes should also be sent to the opponent.
+            let opponent_changes = self.get_opponent_changes(player);
+            if !opponent_changes.contains_key(&hash) {
+                opponent_changes.insert(hash.clone(), HashMap::new());
+            }
+
+            let chgs = opponent_changes.get_mut(&hash).unwrap();
+            chgs.extend(new_changes);
+        }
     }
 
     pub fn prepare_for_send(&mut self, player: &mut Player, opponent: &mut Player) {
