@@ -414,14 +414,18 @@ fn _get_player_or_card(
         } else {
             game_lock.player2.clone()
         };
-        let mut player_lock = player.lock().unwrap();
+        let player_lock = player.lock().unwrap();
 
         card = match player_lock.board.get_with_hash(hash) {
             Some(card) => Some(card),
             None => {
+                drop(player_lock);
+
+                let player = game_lock.get_player_from_peer(info.peer).unwrap();
+                let mut player_lock = player.lock().unwrap();
                 response.error = Some(format!(
-                    "'attack' packet '{}' data field was not found on the board.",
-                    packet_key
+                    "That {} is not on your board. ('attack' packet '{}' data field was not found on the board.)",
+                    packet_key, packet_key
                 ));
                 response.is_starting_player = player_lock.is_starting_player;
                 // TODO: Is unwrap safe here?
