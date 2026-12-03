@@ -44,6 +44,7 @@ var hovering: bool = false:
 				position -= vector
 		
 		send_hover_intention()
+		Game.target.set_card_hovering(self, hovering)
 var hovering_over_board: bool = false
 var dragging: bool = false:
 	set(value):
@@ -78,7 +79,17 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not hovering or render_mode != RenderMode.Default:
+	if not hovering:
+		return
+	
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT and event.is_released():
+			if card.location == "Board" and not Game.target.selecting:
+				start_attack()
+			
+			Game.target.set_card_clicked(self)
+	
+	if render_mode != RenderMode.Default:
 		return
 	
 	if event is InputEventMouseMotion:
@@ -269,3 +280,21 @@ func send_drag_intention():
 		},
 	})
 	packet.send()
+
+
+func start_attack():
+	#if player != Game.player:
+		## We can't attack with the opponent's cards.
+		#return
+	
+	Game.target.all(global_position + Vector3(0, 0, -1), func(target: Node3D):
+		if target is Cardo:
+			var packet := Packet.from({
+				"type": "attack",
+				"data": {
+					"attacker": card.hash,
+					"target": target.card.hash,
+				},
+			})
+			packet.send()
+	)
