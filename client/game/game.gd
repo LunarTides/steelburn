@@ -18,6 +18,7 @@ var packet_handler: GamePacketHandler = GamePacketHandler.new()
 var camera: Camera3D
 var board: Area3D
 var target: Target
+var node: GameNode
 var playing: bool = false
 var our_turn: bool = false
 var server_settings: ServerSettings = ServerSettings.new()

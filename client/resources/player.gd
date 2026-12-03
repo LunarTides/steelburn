@@ -43,6 +43,9 @@ var board: Array[Card]
 var is_opponent: bool:
 	get:
 		return is_starting_player == Game.opponent.is_starting_player
+var id: String:
+	get:
+		return "Player %s" % (1 if is_starting_player else 2)
 
 
 func set_properties(packet: ResponsePacket):

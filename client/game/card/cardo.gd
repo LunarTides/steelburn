@@ -83,11 +83,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	
 	if event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_LEFT and event.is_released():
-			if card.location == "Board" and not Game.target.selecting:
-				start_attack()
-			
-			Game.target.set_card_clicked(self)
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				if card.location == "Board" and not Game.target.selecting:
+					start_attack()
+			else:
+				Game.target.set_card_clicked(self)
 	
 	if render_mode != RenderMode.Default:
 		return
@@ -283,11 +284,7 @@ func send_drag_intention():
 
 
 func start_attack():
-	#if player != Game.player:
-		## We can't attack with the opponent's cards.
-		#return
-	
-	Game.target.all(global_position + Vector3(0, 0, -1), func(target: Node3D):
+	Game.target.all(self, func(target: Node3D):
 		if target is Cardo:
 			var packet := Packet.from({
 				"type": "attack",

@@ -37,11 +37,15 @@ size = Vector2(20, 7.5)
 [sub_resource type="BoxShape3D" id="BoxShape3D_nbr8c"]
 size = Vector3(20.121338, 0.67663574, 2.1386719)
 
-[node name="Game" type="Node3D" unique_id=1283350713 node_paths=PackedStringArray("camera", "board", "target")]
+[node name="Game" type="Node3D" unique_id=1283350713 node_paths=PackedStringArray("camera", "board", "target", "player_hand", "opponent_hand", "player_board", "opponent_board")]
 script = ExtResource("1_h7iqs")
 camera = NodePath("Camera3D")
 board = NodePath("Board")
 target = NodePath("Target")
+player_hand = NodePath("Hand/PlayerHand")
+opponent_hand = NodePath("Hand/OpponentHand")
+player_board = NodePath("Board/PlayerBoard")
+opponent_board = NodePath("Board/OpponentBoard")
 
 [node name="GameUI" parent="." unique_id=795391810 instance=ExtResource("2_dxrkv")]
 

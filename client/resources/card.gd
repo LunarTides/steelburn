@@ -90,3 +90,12 @@ func add_to_location():
 	elif location == "Board":
 		owner.board.append(self)
 		owner.board_changed.emit()
+
+
+func get_cardo() -> Cardo:
+	for loc in [Game.node.player_board, Game.node.player_hand, Game.node.opponent_board, Game.node.opponent_hand]:
+		for child: Cardo in loc.get_children():
+			if child.card.hash == hash:
+				return child
+	
+	return null

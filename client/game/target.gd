@@ -12,7 +12,7 @@ var can_select_cards: bool
 var can_select_players: bool
 var path: Path3D
 var has_set_path_follow_progress: bool = false
-var from_location: Vector3
+var from: Node3D
 var path_follow_count: float = 8.0
 var target_callback: Callable
 
@@ -50,30 +50,30 @@ func _input(event: InputEvent) -> void:
 		path.queue_free()
 
 
-func all(from: Vector3, callback: Callable):
+func all(from_node: Node3D, callback: Callable):
 	selecting = true
 	can_select_cards = true
 	can_select_players = true
 	target_callback = callback
-	from_location = from
+	from = from_node
 	create_path()
 
 
-func card(from: Vector3, callback: Callable):
+func card(from_node: Node3D, callback: Callable):
 	selecting = true
 	can_select_cards = true
 	can_select_players = false
 	target_callback = callback
-	from_location = from
+	from = from_node
 	create_path()
 
 
-func player(from: Vector3, callback: Callable):
+func player(from_node: Node3D, callback: Callable):
 	selecting = true
 	can_select_cards = false
 	can_select_players = true
 	target_callback = callback
-	from_location = from
+	from = from_node
 	create_path()
 
 
@@ -85,7 +85,7 @@ func create_path():
 	
 	path = Path3D.new()
 	path.curve = Curve3D.new()
-	path.curve.add_point(from_location + Vector3(0, 0.25, 0))
+	path.curve.add_point(from.global_position + Vector3(0, 0.25, -0.75))
 	
 	for i in range(path_follow_count):
 		var path_follow = PathFollow3D.new()
@@ -107,7 +107,7 @@ func create_path():
 
 
 func set_card_hovering(cardo: Cardo, hovering: bool):
-	if not selecting or not can_select_cards or cardo.global_position + Vector3(0, 0, -1) == from_location:
+	if not selecting or not can_select_cards or cardo == from:
 		return
 	
 	# TODO: Allow selecting cards in hand?
@@ -125,14 +125,14 @@ func set_card_hovering(cardo: Cardo, hovering: bool):
 		path.curve.add_point(cardo.global_position + Vector3(0, 0.25, -1))
 		path.curve.set_point_tilt(1, PI)
 		
-		set_intention(cardo.global_position + Vector3(0, 0.25, -1))
+		set_intention(from, cardo)
 	elif hovering_target == cardo:
 		hovering_target = null
-		set_intention()
+		clear_intentions()
 
 
 func set_card_clicked(cardo: Cardo):
-	if not selecting or not can_select_cards:
+	if not selecting or not can_select_cards or cardo == from:
 		return
 	
 	if hovering_target == cardo:
@@ -140,35 +140,40 @@ func set_card_clicked(cardo: Cardo):
 		path.queue_free()
 		card_selected.emit(cardo)
 		target_callback.call(cardo)
-		set_intention()
+		clear_intentions()
 
 
-func set_intention(to_location: Vector3 = Vector3.ZERO):
+func set_intention(from: Node3D, to: Node3D):
 	if not Game.our_turn:
 		return
 	
-	if to_location == Vector3.ZERO:
-		var packet := Packet.from({
-			"type": "clear_intentions",
-			"data": {},
-		})
-		packet.send()
-		return
-	
-	var from = from_location
-	var to = to_location
-	
-	from -= Vector3(0, 0, 3.25)
-	to += Vector3(0, 0, 3.25)
+	var from_string = from.card.hash if from is Cardo else from.id
+	var to_string = to.card.hash if to is Cardo else to.id
 	
 	var packet := Packet.from({
 		"type": "set_intention",
 		"data": {
 			"type": "target",
-			# NOTE: Switch em around to make it flow the other way.
-			"from_location": JSON.from_native(from),
-			"to_location": JSON.from_native(to),
+			"from": from_string,
+			"to": to_string,
 		},
+	})
+	packet.send()
+
+
+func get_intention_position_of_target(target: Node3D):
+	var position := target.global_position
+	
+	if target is Cardo:
+		position += Vector3(0, 0.25, -1)
+	
+	return position
+
+
+func clear_intentions():
+	var packet := Packet.from({
+		"type": "clear_intentions",
+		"data": {},
 	})
 	packet.send()
 
@@ -185,13 +190,16 @@ func _on_packet_received(packet: ResponsePacket):
 	if packet.type != "set_intention" or packet.data.get("type") != "target":
 		return
 	
-	var from = packet.data.get("from_location")
-	var to = packet.data.get("to_location")
+	var from_string = packet.data.get("from")
+	var to_string = packet.data.get("to")
 	
-	if from:
-		from_location = JSON.to_native(from)
+	if from_string:
+		var card := Card.find_from_hash(from_string)
+		from = card.get_cardo()
 		create_path()
 	
-	if to:
-		path.curve.add_point(JSON.to_native(to))
+	if to_string:
+		var card := Card.find_from_hash(to_string)
+		var cardo := card.get_cardo()
+		path.curve.add_point(get_intention_position_of_target(cardo))
 		path.curve.set_point_tilt(1, PI)
