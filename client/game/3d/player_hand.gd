@@ -23,6 +23,7 @@ func _ready() -> void:
 	
 	player.changed.connect(update)
 	player.hand_changed.connect(update)
+	child_order_changed.connect(layout)
 	update()
 
 

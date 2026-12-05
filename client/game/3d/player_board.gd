@@ -20,6 +20,7 @@ func _ready() -> void:
 		child.queue_free()
 	
 	player.board_changed.connect(update)
+	child_order_changed.connect(layout)
 	update()
 
 
