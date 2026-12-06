@@ -120,6 +120,9 @@ pub struct LuaCard {
 
 impl LuaUserData for LuaCard {
     fn add_fields<F: LuaUserDataFields<Self>>(fields: &mut F) {
+        // TODO: Add hash
+        // fields.add_field_method_get("hash", |_, this| Ok(this.card.lock().unwrap().hash));
+
         fields.add_field_method_get("name", |_, this| Ok(this.card.lock().unwrap().name.clone()));
         fields.add_field_method_set("name", |_, this, val| {
             this.card.lock().unwrap().set_name(val);
@@ -153,6 +156,13 @@ impl LuaUserData for LuaCard {
             this.card.lock().unwrap().onplay = Some(val);
             Ok(())
         });
+        fields.add_field_method_get("event", |_, this| {
+            Ok(this.card.lock().unwrap().event.clone())
+        });
+        fields.add_field_method_set("event", |_, this, val| {
+            this.card.lock().unwrap().event = Some(val);
+            Ok(())
+        });
 
         fields.add_field_method_get("owner", |_, this| {
             if let Some(ref owner) = this.card.lock().unwrap().owner {
@@ -172,6 +182,8 @@ impl LuaUserData for LuaCard {
             this.card.lock().unwrap().set_health(val);
             Ok(())
         });
+
+        fields.add_field_method_get("dead", |_, this| Ok(this.card.lock().unwrap().is_dead()));
     }
 }
 

@@ -60,6 +60,14 @@ impl Serialize for CardCollection {
     }
 }
 
+impl Extend<SharedCard> for CardCollection {
+    fn extend<I: IntoIterator<Item = SharedCard>>(&mut self, iter: I) {
+        for elem in iter {
+            self.push(elem);
+        }
+    }
+}
+
 impl CardCollection {
     pub fn new() -> Self {
         Self::default()

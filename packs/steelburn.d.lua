@@ -9,12 +9,19 @@
 ---@field attack number
 ---@field health number
 ---@field owner Player
+---@field dead boolean
 Card = {}
 
 ---Called when the card is played from the player's hand.
 ---@param self Card
 ---@param owner Player
 function Card.onplay(self, owner) end
+
+---Called whenever an event is broadcast.
+---@param self Card
+---@param owner Player
+---@param event Event
+function Card.event(self, owner, event) end
 
 card = Card
 
@@ -29,3 +36,40 @@ Player = {}
 ---@param type string
 ---@param data table
 function Player:send_packet(type, data) end
+
+---@class Target
+Target = {}
+
+---Return if this target is a card.
+---@return boolean
+function Target:is_card() end
+
+---Return if this target is a player.
+---@return boolean
+function Target:is_player() end
+
+---Return this target as a card. Returns nil if the target is a player.
+---@return Card|nil
+function Target:as_card() end
+
+---Return this target as a player. Returns nil if the target is a card.
+---@return Player|nil
+function Target:as_player() end
+
+----- Events -----
+
+---@class Event
+---@field cancelled boolean
+Event = {}
+
+---Cancel this event. This will prevent, e.g. attacks from going through.
+function Event:cancel() end
+
+---Return this event as an attack event.
+---@return AttackEvent|nil
+function Event:as_attack() end
+
+---@class AttackEvent
+---@field attacker Target
+---@field target Target
+AttackEvent = {}

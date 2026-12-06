@@ -8,6 +8,8 @@ use std::{fmt::Display, sync::Mutex};
 use ulid::Ulid;
 
 use crate::Shared;
+use crate::card_collection::CardCollection;
+use crate::event::Event;
 use crate::lua::LuaVM;
 use crate::player::Player;
 use crate::player::SharedPlayer;
@@ -73,6 +75,8 @@ pub struct Card {
     pub location: Location,
     #[serde(skip)]
     pub onplay: Option<LuaFunction>,
+    #[serde(skip)]
+    pub event: Option<LuaFunction>,
     pub hash: Ulid,
     #[serde(skip)]
     /// Whether or not this card has been sent to the starting player's client.
@@ -116,6 +120,7 @@ impl Clone for Card {
             card_type: self.card_type.clone(),
             location: self.location.clone(),
             onplay: self.onplay.clone(),
+            event: self.event.clone(),
             hash: Ulid::generate(),
             has_sent_to_player1: false,
             has_sent_to_player2: false,
@@ -138,6 +143,7 @@ impl FromLua for Card {
         let text = c.get::<String>("text").unwrap_or_else(|_| String::new());
         let id = c.get::<String>("id").unwrap_or_else(|_| name.clone());
         let onplay = c.get::<LuaFunction>("onplay").ok();
+        let event = c.get::<LuaFunction>("event").ok();
 
         let attack = c.get::<i64>("attack").unwrap_or_default();
         let health = c.get::<i64>("health").unwrap_or_default();
@@ -149,6 +155,7 @@ impl FromLua for Card {
             text,
             id,
             onplay,
+            event,
             attack,
             health,
             hash: Ulid::generate(),
@@ -265,8 +272,36 @@ impl Card {
         self.set_location(Location::Oblivion);
     }
 
+    pub fn is_dead(&self) -> bool {
+        self.health <= 0
+    }
+
+    /// Locks both players.
     pub fn attack_card(&mut self, target: &mut Self) -> bool {
         if self.exhausted {
+            return false;
+        }
+
+        let event = Event::new_attack(self.hash, target.hash);
+
+        let mut cards = CardCollection::new();
+        if let Some(owner) = &self.owner {
+            cards.extend(owner.lock().unwrap().get_cards());
+            cards.extend(
+                owner
+                    .lock()
+                    .unwrap()
+                    .get_opponent()
+                    .lock()
+                    .unwrap()
+                    .get_cards(),
+            );
+        }
+        cards.erase(self);
+        cards.erase(target);
+        // TODO: Don't unwrap. Store lua error somehow.
+        let event = event.run(&cards).unwrap();
+        if event.cancelled {
             return false;
         }
 

@@ -230,6 +230,16 @@ impl Player {
         Ok(card)
     }
 
+    pub fn get_cards(&self) -> CardCollection {
+        let mut cards = CardCollection::new();
+        cards.extend(self.board.clone());
+        cards.extend(self.hand.clone());
+        cards.extend(self.deck.clone());
+        cards.extend(self.oblivion.clone());
+        // TODO: Add graveyard.
+        cards
+    }
+
     pub fn set_mana(&mut self, mana: i32) {
         self.mana = mana;
         self.changes.insert("mana".into(), self.mana.into());

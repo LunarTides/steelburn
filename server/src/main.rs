@@ -11,11 +11,13 @@ use crate::{netcode::net::listen, pack::PackCollection};
 
 mod card;
 mod card_collection;
+mod event;
 mod game;
 mod lua;
 mod netcode;
 mod pack;
 mod player;
+mod target;
 
 type Shared<T> = Arc<Mutex<T>>;
 
