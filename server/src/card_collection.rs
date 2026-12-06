@@ -121,7 +121,7 @@ impl CardCollection {
         self.make_dirty();
     }
 
-    pub fn extend(&mut self, other: &CardCollection) {
+    pub fn extend(&mut self, other: &Self) {
         self.hashes.extend(other.hashes.clone());
         self.cards.extend(other.cards.clone());
         self.make_dirty();

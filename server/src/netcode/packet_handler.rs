@@ -435,29 +435,24 @@ fn _get_player_or_card(
         };
         let player_lock = player.lock().unwrap();
 
-        card = match player_lock.board.get_with_hash(hash) {
-            Some(card) => Some(card),
-            None => {
-                drop(player_lock);
+        card = if let Some(card) = player_lock.board.get_with_hash(hash) { Some(card) } else {
+            drop(player_lock);
 
-                let player = game_lock.get_player_from_peer(info.peer).unwrap();
-                let mut player_lock = player.lock().unwrap();
-                response.error = Some(format!(
-                    "That {} is not on your board. ('attack' packet '{}' data field was not found on the board.)",
-                    packet_key, packet_key
-                ));
-                response.is_starting_player = player_lock.is_starting_player;
-                // TODO: Is unwrap safe here?
-                response.send_to(&mut player_lock).unwrap();
-                return (None, None);
-            }
+            let player = game_lock.get_player_from_peer(info.peer).unwrap();
+            let mut player_lock = player.lock().unwrap();
+            response.error = Some(format!(
+                "That {packet_key} is not on your board. ('attack' packet '{packet_key}' data field was not found on the board.)"
+            ));
+            response.is_starting_player = player_lock.is_starting_player;
+            // TODO: Is unwrap safe here?
+            response.send_to(&mut player_lock).unwrap();
+            return (None, None);
         }
         .cloned();
     } else if string.starts_with("Player ") {
         let Some(player_index) = string.split("Player ").nth(1) else {
             response.error = Some(format!(
-                "'attack' packet '{}' data field no such player '{}'.",
-                packet_key, string
+                "'attack' packet '{packet_key}' data field no such player '{string}'.",
             ));
 
             let game_lock = info.game.lock().unwrap();
@@ -476,8 +471,7 @@ fn _get_player_or_card(
             player = Some(game_lock.player2.clone());
         } else {
             response.error = Some(format!(
-                "'attack' packet '{}' data field no such player '{}'.",
-                packet_key, string
+                "'attack' packet '{packet_key}' data field no such player '{string}'."
             ));
 
             let player = game_lock.get_player_from_peer(info.peer).unwrap();
@@ -489,8 +483,7 @@ fn _get_player_or_card(
         }
     } else {
         response.error = Some(format!(
-            "'attack' packet '{}' data field '{}' is not a valid target.",
-            packet_key, string
+            "'attack' packet '{packet_key}' data field '{string}' is not a valid target."
         ));
 
         let game_lock = info.game.lock().unwrap();
@@ -502,7 +495,7 @@ fn _get_player_or_card(
         return (None, None);
     }
 
-    (card, player.clone())
+    (card, player)
 }
 
 fn cheat_get_packs(info: &Info, mut response: ResponsePacket) {

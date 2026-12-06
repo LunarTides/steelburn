@@ -14,17 +14,17 @@ pub struct Target {
 }
 
 impl Target {
-    pub fn is_card(&self) -> bool {
+    pub const fn is_card(&self) -> bool {
         self.card.is_some()
     }
-    pub fn is_player(&self) -> bool {
+    pub const fn is_player(&self) -> bool {
         self.player.is_some()
     }
 }
 
 impl From<SharedCard> for Target {
     fn from(value: SharedCard) -> Self {
-        Target {
+        Self {
             card: Some(value),
             player: None,
         }
@@ -33,7 +33,7 @@ impl From<SharedCard> for Target {
 
 impl From<SharedPlayer> for Target {
     fn from(value: SharedPlayer) -> Self {
-        Target {
+        Self {
             card: None,
             player: Some(value),
         }
@@ -42,7 +42,7 @@ impl From<SharedPlayer> for Target {
 
 impl From<Target> for Shared<Target> {
     fn from(value: Target) -> Self {
-        Shared::<Target>::new(Mutex::new(value))
+        Self::new(Mutex::new(value))
     }
 }
 

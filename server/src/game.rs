@@ -120,7 +120,7 @@ impl Game {
         }
     }
 
-    pub fn start_game(&mut self, response: &mut Option<&mut ResponsePacket>) {
+    pub fn start_game(&self, response: &mut Option<&mut ResponsePacket>) {
         let mut player1 = self.player1.lock().unwrap();
         player1.set_empty_mana(1);
         player1.set_mana(1);

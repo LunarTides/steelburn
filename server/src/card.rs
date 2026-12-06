@@ -8,8 +8,6 @@ use std::{fmt::Display, sync::Mutex};
 use ulid::Ulid;
 
 use crate::Shared;
-use crate::card_collection::CardCollection;
-use crate::event::Event;
 use crate::lua::LuaVM;
 use crate::player::Player;
 use crate::player::SharedPlayer;
@@ -272,7 +270,7 @@ impl Card {
         self.set_location(Location::Oblivion);
     }
 
-    pub fn is_dead(&self) -> bool {
+    pub const fn is_dead(&self) -> bool {
         self.health <= 0
     }
 

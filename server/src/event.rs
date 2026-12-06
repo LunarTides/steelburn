@@ -2,7 +2,7 @@ use std::{collections::HashMap, sync::Mutex};
 
 use crate::{
     Shared,
-    card::{Card, SharedCard},
+    card::SharedCard,
     card_collection::CardCollection,
     game::SharedGame,
     lua::{LuaCard, LuaPlayer},
@@ -121,7 +121,7 @@ impl Event {
 
     /// Locks all cards in the collection.
     pub fn broadcast(&self, cards: &CardCollection) -> LuaResult<Self> {
-        let shared_event = Shared::<Event>::new(Mutex::new(self.clone()));
+        let shared_event = Shared::<Self>::new(Mutex::new(self.clone()));
 
         // Call card method on all cards except the specified card
         for card in cards {
@@ -144,7 +144,7 @@ impl Event {
                 // FIXME: Local variables are shared between cards with the same id.
                 event.call::<()>((
                     <SharedCard as Into<LuaCard>>::into(card.clone()),
-                    <SharedPlayer as Into<LuaPlayer>>::into(owner.clone()),
+                    <SharedPlayer as Into<LuaPlayer>>::into(owner),
                     lua_event,
                 ))?;
             } else {
@@ -185,14 +185,14 @@ impl LuaUserData for LuaEvent {
             Ok(())
         });
         methods.add_method("as_attack", |lua, this, ()| {
-            Ok(match this.event.lock().unwrap().as_attack() {
-                Some(attack) => {
+            Ok(this.event.lock().unwrap().as_attack().map_or_else(
+                || LuaNil,
+                |attack| {
                     let shared = Shared::<AttackEvent>::new(Mutex::new(attack));
                     let lua_event: LuaAttackEvent = shared.into();
                     lua_event.into_lua(lua).unwrap()
-                }
-                None => LuaNil,
-            })
+                },
+            ))
         });
     }
 }
