@@ -10,6 +10,9 @@
 ---@field health number
 ---@field owner Player
 ---@field dead boolean
+---@field is_in_hand boolean
+---@field is_on_board boolean
+---@field is_in_deck boolean
 Card = {}
 
 ---Called when the card is played from the player's hand.

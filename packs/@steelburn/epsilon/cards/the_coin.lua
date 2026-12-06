@@ -8,9 +8,9 @@ function card.onplay(self, owner)
 end
 
 function card.event(self, owner, event)
-    -- if self.location ~= "hand" then
-    --     return
-    -- end
+    if not self.is_in_hand then
+        return
+    end
 
     local attack = event:as_attack()
     if not attack then

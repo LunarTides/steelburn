@@ -365,6 +365,15 @@ impl LuaUserData for LuaCard {
         });
 
         fields.add_field_method_get("dead", |_, this| Ok(this.card.lock().unwrap().is_dead()));
+        fields.add_field_method_get("is_in_hand", |_, this| {
+            Ok(this.card.lock().unwrap().location == Location::Hand)
+        });
+        fields.add_field_method_get("is_on_board", |_, this| {
+            Ok(this.card.lock().unwrap().location == Location::Board)
+        });
+        fields.add_field_method_get("is_in_deck", |_, this| {
+            Ok(this.card.lock().unwrap().location == Location::Deck)
+        });
     }
 }
 
