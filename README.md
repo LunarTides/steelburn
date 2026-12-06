@@ -23,10 +23,9 @@ server component can send packets to activate its client companion. this only wo
 
 ## rough todo list
 
-- [x] begin work on proper client made in godot
-- [x] add `test` deckcode (30 sheep)
-- [x] add card logic using lua (see [oakdom](https://git.lunartides.dev/LunarTides/oakdom))
-- [x] add first-party pack support
+- [x] Begin work on proper client made in godot
+- [x] Add `test` deckcode (30 sheep)
+- [x] Add card logic using lua (see [oakdom](https://git.lunartides.dev/LunarTides/oakdom))
 - [x] All packets should include a `changes` field with player / card changes.
 	- [x] Player
 	- [x] Card
@@ -38,8 +37,11 @@ server component can send packets to activate its client companion. this only wo
 - [x] Fix ending turn
 - [x] Store oblivion cards until next packet
 - [x] Add `hand_size` to players
-- [x] Add `test` deckcode (30 Sheep)
+- [x] Add docs to lua code
 - [x] Add intentions
+- [x] Give each card / resource it’s own lua env
+    - [x] Don’t define / return card in lua file
+- [x] Packs should have client companions (`/client/`) that only install on the client
 - [x] Add cheats
 	- [x] `--cheats` argument
 	- [x] Add `server_info` packet containing `cheats: bool` and `queue_size: int`
@@ -53,7 +55,7 @@ server component can send packets to activate its client companion. this only wo
 	- [x] Make sure it supports empty public keys. (Ghost players)
 	- [x] YOU CAN COPY THE MESSAGE AND SIGNATURE. SIGN A MESSAGE SENT BY THE OPPONENT INSTEAD
 - [x] Add first-party pack support
-    - [ ] ~~Should be global and only checked when the server starts. `packs: Vec<Arc<Pack>>`~~
+    - [x] ~~Should be global and only checked when the server starts. `packs: Vec<Arc<Pack>>`~~
 - [x] Packets should have a hash
     - [ ] Only listen to response packets with the same id as the request packet
 - [x] Send response packets to clients
@@ -63,24 +65,79 @@ server component can send packets to activate its client companion. this only wo
 - [x] Choose which server to connect to in client
     - [ ] Allow servers to advertise using API endpoint
         - [ ] Periodically check these servers and get info about them
+- [x] Add 2d plattformer example pack
+    - [ ] `Play a 2d platformer game. If beaten, gain Mana equal to the lives remaining.`
+    - [ ] Show on opponents screen too. (Packets)
 - [x] Add chat
 	- [ ] Allow hiding the chat for the game (dropdown)
 	- [ ] Turn off chat in settings
-	- [ ] Gray out the chat message until the server confirms it
+	- [x] Gray out the chat message until the server confirms it
 - [ ] Add server config
     - [x] Add debug mode to servers to allow debug packets. (Reimport packs, etc.)
-- [ ] Implement anticheat
-- [ ] Add pack info to packets
+- [ ] Add docs to rust code
+	- [x] Update the markdown file
+	- [ ] Add proper maintainable list of packets 
+- [ ] Attack
+	- [x] Fix updating both cards on clients
+	- [x] Add targeting logic to client
+	- [ ] Add attacking players
+	- [ ] Show valid targets
+	- [ ] Add error codes
+	- [ ] Add animation
+		- [ ] Attack animation
+		- [ ] Delay showing field changes in Cardo until the animation is done.
+		- [ ] Death animation
+		- [ ] ```lua
+		      function event.attack(attacker, target, ctx)
+			      ctx.cancel()
+			      ctx.set_animation({ name = "attack_interrupt" }, function(anim)
+				      if anim.stage == 1 then
+					      ctx.new_animation({
+						      name = "trigger_secret"
+						      data = {
+							      secret_name = "test"
+						      }
+					      }, function(anim2)
+						      if anim2.ended then
+							      anim.next_stage()
+						      end
+						      
+						      anim2.next_stage()
+					      end)
+					      return
+				      end
+				      
+				      anim.next_stage()
+			      end)
+		      end
+		    ```
+- [x] Add events
+    - [x] Call event function on all cards
+    - [ ] Add ALL events
+    - [ ] Add manipulating animations
+    - [x] Add `Player.get_cards()` method
+    - [x] ```lua
+          function card.packet(self, packet)
+              local attack = packet.events.get_attack() -- one function for each event
+              if not attack then
+                  return
+              end
+              
+              packet.cancel()
+              packet.set_animation(…)
+              
+              attack.attacker.is_card()
+              attack.target.is_player()
+          end
+      ```
+- [ ] Add pack info to packets for custom packets sent to pack companions
+- [ ] Try making `card.onplay(self, owner)` a method `card:onplay(owner)` and see if that allows reusing the `card` variable
 - [ ] Confirm packets on server (make sure packets sent to server are recieved)
 - [ ] Confirm packets on client (make sure packets sent to client are recieved)
 - [ ] Add animation library that client companions can add to
 	- [ ] List of animations that shows them (in their different stages)
+- [ ] Add asset sources (registry API & versioned)
 - [ ] Add tool for managing packs (create/delete) as command in steelburn server
-- [x] Add 2d plattformer example pack
-    - [ ] `Play a 2d platformer game. If beaten, gain Mana equal to the lives remaining.`
-    - [ ] Show on opponents screen too. (Packets)
-- [x] Give each card / resource it’s own lua env
-    - [x] Don’t define / return card in lua file
 - [ ] Merge `opponent_draw_cards` with `draw_cards`
 	- [ ] Add `censored` field to packets, if some of the response is censored for the peer.
 - [ ] Replace `draw_cards` with `new_card` with reason `draw`
@@ -88,12 +145,9 @@ server component can send packets to activate its client companion. this only wo
 - [ ] Add `leave_queue` packet
 - [ ] Manually serialize response packets
 - [ ] Add a way for packs to interact / interfere with each other. (For modding)
-- [ ] Add docs to rust code
-	- [x] Update the markdown file
-	- [ ] Add proper maintainable list of packets 
 - [ ] Add docs to godot code
-- [ ] Add docs to lua code
 - [ ] Add reporting
+- [ ] Implement anticheat
 - [ ] Add placing minions on different places on the board
 - [ ] Add moderation tools
 	- [ ] Record packets sent from clients and server to a file.
@@ -107,10 +161,7 @@ server component can send packets to activate its client companion. this only wo
 	- [ ] `Card.target: Card | Player`
 	- [ ] `Card.is_card` `Card.is_player` `Player.is_card` `Player.is_player`
 - [ ] Add enchantments
-- [ ] Add events
-	- [ ] From lua side: `function event.playcard(card) print(card) end`
 - [ ] Add pack conflict warning when moving a third-party source above the official one.
-- [ ] Packs should have client companions (`/client/`) that only install on the client
 - [ ] Pack negotiation screen in queue for when two peers with different packs pair. Mark packs as must have, etc.
     - [ ] Or maybe just look at the deckcode? But then we need to handle pack side effects…
 - [ ] ~~Add testing server for testing cards~~
