@@ -2,11 +2,10 @@ use std::{collections::HashMap, sync::Mutex};
 
 use crate::{
     Shared,
-    card::SharedCard,
+    card::{LuaCard, SharedCard},
     card_collection::CardCollection,
     game::SharedGame,
-    lua::{LuaCard, LuaPlayer},
-    player::SharedPlayer,
+    player::{LuaPlayer, SharedPlayer},
     target::{LuaTarget, Target},
 };
 use mlua::prelude::*;

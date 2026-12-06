@@ -1,3 +1,4 @@
+use mlua::prelude::*;
 use std::{collections::HashMap, error::Error, fmt::Display, net::SocketAddr};
 
 use serde::Serialize;
@@ -303,3 +304,77 @@ impl Display for PlayCardError {
 }
 
 impl Error for PlayCardError {}
+
+#[derive(Clone)]
+pub struct LuaPlayer {
+    pub player: SharedPlayer,
+}
+
+// TODO: Use mlua macros instead.
+impl LuaUserData for LuaPlayer {
+    fn add_fields<F: LuaUserDataFields<Self>>(fields: &mut F) {
+        fields.add_field_method_get("is_starting_player", |_, this| {
+            Ok(this.player.lock().unwrap().is_starting_player)
+        });
+
+        fields.add_field_method_get("username", |_, this| {
+            Ok(this
+                .player
+                .lock()
+                .unwrap()
+                .info
+                .lock()
+                .unwrap()
+                .username
+                .clone())
+        });
+        fields.add_field_method_set("username", |_, this, val| {
+            this.player.lock().unwrap().set_username(val);
+            Ok(())
+        });
+
+        fields.add_field_method_get("mana", |_, this| Ok(this.player.lock().unwrap().mana));
+        fields.add_field_method_set("mana", |_, this, val| {
+            this.player.lock().unwrap().set_mana(val);
+            Ok(())
+        });
+
+        fields.add_field_method_get("opponent", |_, this| {
+            Ok(<SharedPlayer as Into<LuaPlayer>>::into(
+                this.player.lock().unwrap().get_opponent(),
+            ))
+        });
+    }
+
+    fn add_methods<M: LuaUserDataMethods<Self>>(methods: &mut M) {
+        methods.add_method("send_packet", |_, this, value: (String, LuaTable)| {
+            let is_starting_player = this.player.lock().unwrap().is_starting_player;
+
+            let mut data = HashMap::new();
+            for pair in value.1.pairs() {
+                let (key, value): (String, LuaValue) = pair?;
+
+                data.insert(key, serde_json::to_value(value).unwrap());
+            }
+
+            let mut packet = ResponsePacket::new(value.0, None, is_starting_player, data);
+            packet.send_to(&mut this.player.lock().unwrap()).unwrap();
+            Ok(())
+        });
+    }
+}
+
+// impl FromLua for Player {
+//     fn from_lua(value: LuaValue, lua: &Lua) -> LuaResult<Self> {
+//         match value {
+//             LuaValue::UserData(ud) => Ok(ud.borrow::<Self>()?.clone()),
+//             _ => unreachable!(),
+//         }
+//     }
+// }
+
+impl From<SharedPlayer> for LuaPlayer {
+    fn from(value: SharedPlayer) -> Self {
+        Self { player: value }
+    }
+}

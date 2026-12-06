@@ -2,9 +2,8 @@ use std::sync::Mutex;
 
 use crate::{
     Shared,
-    card::SharedCard,
-    lua::{LuaCard, LuaPlayer},
-    player::SharedPlayer,
+    card::{LuaCard, SharedCard},
+    player::{LuaPlayer, SharedPlayer},
 };
 use mlua::prelude::*;
 

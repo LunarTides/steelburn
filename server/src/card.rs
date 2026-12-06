@@ -1,4 +1,5 @@
 use mlua::FromLua;
+use mlua::Lua;
 use mlua::prelude::*;
 use serde::Deserialize;
 use serde::Serialize;
@@ -9,6 +10,7 @@ use ulid::Ulid;
 
 use crate::Shared;
 use crate::lua::LuaVM;
+use crate::player::LuaPlayer;
 use crate::player::Player;
 use crate::player::SharedPlayer;
 
@@ -289,4 +291,85 @@ impl Card {
         true
     }
     pub fn attack_player(&mut self, target: &mut Player) {}
+}
+
+pub struct LuaCard {
+    pub card: SharedCard,
+}
+
+impl LuaUserData for LuaCard {
+    fn add_fields<F: LuaUserDataFields<Self>>(fields: &mut F) {
+        // TODO: Add hash
+        // fields.add_field_method_get("hash", |_, this| Ok(this.card.lock().unwrap().hash));
+        // TODO: Add location
+        // fields.add_field_method_get("location", |_, this| Ok(this.card.lock().unwrap().location));
+        // fields.add_field_method_set("location", |_, this| { ...; Ok() });
+
+        fields.add_field_method_get("name", |_, this| Ok(this.card.lock().unwrap().name.clone()));
+        fields.add_field_method_set("name", |_, this, val| {
+            this.card.lock().unwrap().set_name(val);
+            Ok(())
+        });
+
+        fields.add_field_method_get("cost", |_, this| Ok(this.card.lock().unwrap().cost));
+        fields.add_field_method_set("cost", |_, this, val| {
+            this.card.lock().unwrap().set_cost(val);
+            Ok(())
+        });
+
+        fields.add_field_method_get("text", |_, this| Ok(this.card.lock().unwrap().text.clone()));
+        fields.add_field_method_set("text", |_, this, val| {
+            this.card.lock().unwrap().set_text(val);
+            Ok(())
+        });
+
+        fields.add_field_method_get("type", |_, this| {
+            Ok(this.card.lock().unwrap().card_type.clone())
+        });
+        fields.add_field_method_set("type", |_, this, val| {
+            this.card.lock().unwrap().set_type(val);
+            Ok(())
+        });
+
+        fields.add_field_method_get("onplay", |_, this| {
+            Ok(this.card.lock().unwrap().onplay.clone())
+        });
+        fields.add_field_method_set("onplay", |_, this, val| {
+            this.card.lock().unwrap().onplay = Some(val);
+            Ok(())
+        });
+        fields.add_field_method_get("event", |_, this| {
+            Ok(this.card.lock().unwrap().event.clone())
+        });
+        fields.add_field_method_set("event", |_, this, val| {
+            this.card.lock().unwrap().event = Some(val);
+            Ok(())
+        });
+
+        fields.add_field_method_get("owner", |_, this| {
+            this.card.lock().unwrap().owner.as_ref().map_or_else(
+                || Err(LuaError::runtime("This card doesn't have an owner.")),
+                |owner| Ok(<SharedPlayer as Into<LuaPlayer>>::into(owner.clone())),
+            )
+        });
+
+        fields.add_field_method_get("attack", |_, this| Ok(this.card.lock().unwrap().attack));
+        fields.add_field_method_set("attack", |_, this, val| {
+            this.card.lock().unwrap().set_attack(val);
+            Ok(())
+        });
+        fields.add_field_method_get("health", |_, this| Ok(this.card.lock().unwrap().health));
+        fields.add_field_method_set("health", |_, this, val| {
+            this.card.lock().unwrap().set_health(val);
+            Ok(())
+        });
+
+        fields.add_field_method_get("dead", |_, this| Ok(this.card.lock().unwrap().is_dead()));
+    }
+}
+
+impl From<SharedCard> for LuaCard {
+    fn from(value: SharedCard) -> Self {
+        Self { card: value }
+    }
 }

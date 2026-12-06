@@ -6,11 +6,10 @@ use ulid::Ulid;
 
 use crate::{
     Cli,
-    card::SharedCard,
+    card::{LuaCard, SharedCard},
     card_collection::CardCollection,
     event::Event,
     game::SharedGame,
-    lua::{LuaCard, LuaPlayer},
     netcode::{
         anticheat,
         games::Games,
@@ -18,7 +17,7 @@ use crate::{
         peer_map::PeerMap,
     },
     pack::PackCollection,
-    player::SharedPlayer,
+    player::{LuaPlayer, SharedPlayer},
 };
 
 struct Info<'a> {
