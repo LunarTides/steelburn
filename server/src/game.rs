@@ -5,7 +5,7 @@ use ulid::Ulid;
 
 use crate::{
     Shared,
-    card::{Card, SharedCard},
+    card::SharedCard,
     card_collection::CardCollection,
     netcode::{
         net::{SharedPlayerInfo, Tx},
@@ -42,17 +42,13 @@ impl Game {
         player2_sink: Tx,
         player2_info: SharedPlayerInfo,
     ) -> Self {
-        let id = Ulid::generate();
-
         let player1 = SharedPlayer::new(Mutex::new(Player::new(
-            id,
             player1_peer,
             player1_sink,
             true,
             player1_info,
         )));
         let player2 = SharedPlayer::new(Mutex::new(Player::new(
-            id,
             player2_peer,
             player2_sink,
             false,
@@ -73,7 +69,7 @@ impl Game {
             player1_peer,
             player2,
             player2_peer,
-            id,
+            id: Ulid::generate(),
             turn: 0,
             current_player_peer: player1_peer,
             packs,
@@ -97,6 +93,14 @@ impl Game {
         self.player1_peer == peer
     }
 
+    /// Locks both players.
+    pub fn get_cards(&self) -> CardCollection {
+        let mut cards = CardCollection::new();
+        cards.extend(&self.player1.lock().unwrap().get_cards());
+        cards.extend(&self.player2.lock().unwrap().get_cards());
+        cards
+    }
+
     /// Sends a packet to both connected clients.
     /// This locks both player mutexes.
     /// This locks all cards in the players' hand, deck, board, etc.
@@ -116,7 +120,7 @@ impl Game {
         }
     }
 
-    pub fn start_game(&self, response: &mut Option<&mut ResponsePacket>) {
+    pub fn start_game(&mut self, response: &mut Option<&mut ResponsePacket>) {
         let mut player1 = self.player1.lock().unwrap();
         player1.set_empty_mana(1);
         player1.set_mana(1);

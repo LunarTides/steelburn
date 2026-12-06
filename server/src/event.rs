@@ -2,8 +2,9 @@ use std::{collections::HashMap, sync::Mutex};
 
 use crate::{
     Shared,
-    card::SharedCard,
+    card::{Card, SharedCard},
     card_collection::CardCollection,
+    game::SharedGame,
     lua::{LuaCard, LuaPlayer},
     player::SharedPlayer,
     target::{LuaTarget, Target},
@@ -12,34 +13,49 @@ use mlua::prelude::*;
 use serde_json::Value;
 use ulid::Ulid;
 
-#[derive(Default, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub enum EventType {
-    #[default]
     Attack,
 }
 
-#[derive(Default, Clone)]
+#[derive(Clone)]
 pub struct Event {
     pub event_type: EventType,
     pub cancelled: bool,
     data: HashMap<String, Value>,
+    game: SharedGame,
 }
 
 impl Event {
-    pub fn new_attack(attacker_hash: Ulid, target_hash: Ulid) -> Self {
+    pub fn new_attack(
+        game: SharedGame,
+        attacker_hash: Option<Ulid>,
+        attacker_starting_player: Option<bool>,
+        target_hash: Option<Ulid>,
+        target_starting_player: Option<bool>,
+    ) -> Self {
         Self {
             event_type: EventType::Attack,
+            cancelled: false,
             data: HashMap::from([
                 (
                     "attacker_hash".into(),
                     serde_json::to_value(attacker_hash).unwrap(),
                 ),
                 (
+                    "attacker_starting_player".into(),
+                    serde_json::to_value(attacker_starting_player).unwrap(),
+                ),
+                (
                     "target_hash".into(),
                     serde_json::to_value(target_hash).unwrap(),
                 ),
+                (
+                    "target_starting_player".into(),
+                    serde_json::to_value(target_starting_player).unwrap(),
+                ),
             ]),
-            ..Default::default()
+            game,
         }
     }
 
@@ -48,21 +64,63 @@ impl Event {
             return None;
         }
 
-        let attacker_hash = self.data.get("attacker_hash").unwrap();
-        let attacker_hash: Ulid = serde_json::from_value(*attacker_hash).unwrap();
-        let target_hash = self.data.get("attacker_hash").unwrap();
-        let target_hash: Ulid = serde_json::from_value(*target_hash).unwrap();
+        let mut attacker: Option<Target> = None;
+        let mut target: Option<Target> = None;
 
-        // TODO: Add card register (all cards in the current game)
+        if let Some(attacker_hash) = self.data.get("attacker_hash")
+            && !attacker_hash.is_null()
+        {
+            let attacker_hash: Ulid = serde_json::from_value(attacker_hash.clone()).unwrap();
+
+            let game_lock = self.game.lock().unwrap();
+            let cards = game_lock.get_cards();
+            let atkr = cards.get_with_hash(attacker_hash).unwrap();
+            attacker = Some(atkr.clone().into());
+        }
+        if let Some(target_hash) = self.data.get("target_hash")
+            && !target_hash.is_null()
+        {
+            let target_hash: Ulid = serde_json::from_value(target_hash.clone()).unwrap();
+
+            let game_lock = self.game.lock().unwrap();
+            let cards = game_lock.get_cards();
+            let trgt = cards.get_with_hash(target_hash).unwrap();
+            target = Some(trgt.clone().into());
+        }
+
+        if let Some(attacker_starting_player) = self.data.get("attacker_starting_player")
+            && !attacker_starting_player.is_null()
+        {
+            let attacker_starting_player: bool =
+                serde_json::from_value(attacker_starting_player.clone()).unwrap();
+
+            attacker = Some(if attacker_starting_player {
+                self.game.lock().unwrap().player1.clone().into()
+            } else {
+                self.game.lock().unwrap().player2.clone().into()
+            });
+        }
+        if let Some(target_starting_player) = self.data.get("target_starting_player")
+            && !target_starting_player.is_null()
+        {
+            let target_starting_player: bool =
+                serde_json::from_value(target_starting_player.clone()).unwrap();
+
+            target = Some(if target_starting_player {
+                self.game.lock().unwrap().player1.clone().into()
+            } else {
+                self.game.lock().unwrap().player2.clone().into()
+            });
+        }
 
         Some(AttackEvent {
-            attacker: Shared::<Target>::new(Mutex::new()),
-            target: Shared::<Target>::new(Mutex::new()),
+            attacker: attacker?.into(),
+            target: target?.into(),
         })
     }
 
     /// Locks all cards in the collection.
-    pub fn run(&self, cards: &CardCollection) -> LuaResult<Self> {
+    pub fn broadcast(&self, cards: &CardCollection) -> LuaResult<Self> {
         let shared_event = Shared::<Event>::new(Mutex::new(self.clone()));
 
         // Call card method on all cards except the specified card

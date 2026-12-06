@@ -60,14 +60,6 @@ impl Serialize for CardCollection {
     }
 }
 
-impl Extend<SharedCard> for CardCollection {
-    fn extend<I: IntoIterator<Item = SharedCard>>(&mut self, iter: I) {
-        for elem in iter {
-            self.push(elem);
-        }
-    }
-}
-
 impl CardCollection {
     pub fn new() -> Self {
         Self::default()
@@ -129,6 +121,12 @@ impl CardCollection {
         self.make_dirty();
     }
 
+    pub fn extend(&mut self, other: &CardCollection) {
+        self.hashes.extend(other.hashes.clone());
+        self.cards.extend(other.cards.clone());
+        self.make_dirty();
+    }
+
     /// Removes and return the card at the end of the list.
     /// This makes this card collection dirty.
     pub fn pop(&mut self) -> Option<SharedCard> {
@@ -139,16 +137,8 @@ impl CardCollection {
 
     /// Removes a card from the collection.
     /// This makes this card collection dirty.
-    /// This locks the card mutex contained in the collection.
     pub fn erase(&mut self, val: &Card) -> Option<()> {
-        let index = self
-            .cards
-            .iter()
-            .position(|card| card.lock().unwrap().hash == val.hash)?;
-        self.hashes.remove(index);
-        self.cards.remove(index);
-        self.make_dirty();
-        Some(())
+        self.erase_with_hash(val.hash)
     }
 
     /// Removes the card from the collection that has the specified hash.

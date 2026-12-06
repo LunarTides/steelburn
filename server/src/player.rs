@@ -19,9 +19,8 @@ pub type SharedPlayer = Shared<Player>;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Player {
-    // TODO: Replace with a SharedGame reference.
     #[serde(skip)]
-    pub game_id: Ulid,
+    pub game: Option<SharedGame>,
     #[serde(skip)]
     pub peer: SocketAddr,
     #[serde(skip)]
@@ -52,16 +51,15 @@ pub struct Player {
 }
 
 impl Player {
-    /// Call `set_opponent` on the returned player.
+    /// Call `set_game` and `set_opponent` on the returned player.
     pub fn new(
-        game_id: Ulid,
         peer: SocketAddr,
         sink: Tx,
         is_starting_player: bool,
         info: SharedPlayerInfo,
     ) -> Self {
         Self {
-            game_id,
+            game: None,
             peer,
             sink,
             is_starting_player,
@@ -77,6 +75,10 @@ impl Player {
             opponent: None,
             opponent_peer: None,
         }
+    }
+
+    pub fn set_game(&mut self, game: SharedGame) {
+        self.game = Some(game);
     }
 
     pub fn set_opponent(&mut self, opponent: SharedPlayer, opponent_peer: SocketAddr) {
@@ -232,10 +234,10 @@ impl Player {
 
     pub fn get_cards(&self) -> CardCollection {
         let mut cards = CardCollection::new();
-        cards.extend(self.board.clone());
-        cards.extend(self.hand.clone());
-        cards.extend(self.deck.clone());
-        cards.extend(self.oblivion.clone());
+        cards.extend(&self.board.clone());
+        cards.extend(&self.hand.clone());
+        cards.extend(&self.deck.clone());
+        cards.extend(&self.oblivion.clone());
         // TODO: Add graveyard.
         cards
     }

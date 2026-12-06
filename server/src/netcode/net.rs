@@ -79,7 +79,7 @@ fn try_matchmake(packs: &PackCollection, peer_map: &PeerMap, queue: &Queue, game
         log!(Level::Error, "{err}");
     }
 
-    let game_lock = game.lock().unwrap();
+    let mut game_lock = game.lock().unwrap();
     log!(
         Level::Debug,
         "Deck 1: {:?}",

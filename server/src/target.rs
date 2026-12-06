@@ -1,3 +1,5 @@
+use std::sync::Mutex;
+
 use crate::{
     Shared,
     card::SharedCard,
@@ -35,6 +37,12 @@ impl From<SharedPlayer> for Target {
             card: None,
             player: Some(value),
         }
+    }
+}
+
+impl From<Target> for Shared<Target> {
+    fn from(value: Target) -> Self {
+        Shared::<Target>::new(Mutex::new(value))
     }
 }
 

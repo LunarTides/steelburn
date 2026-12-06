@@ -8,6 +8,7 @@ use crate::{
     Cli,
     card::SharedCard,
     card_collection::CardCollection,
+    event::Event,
     game::SharedGame,
     lua::{LuaCard, LuaPlayer},
     netcode::{
@@ -358,6 +359,24 @@ fn attack(info: &Info, mut response: ResponsePacket) {
 
     if let Some(attacker) = attacker_card {
         if let Some(target) = target_card {
+            // TODO: Put this in a function? We kinda want this to happen every time an attack happens.
+            let event = Event::new_attack(
+                info.game.clone(),
+                Some(attacker.lock().unwrap().hash),
+                None,
+                Some(target.lock().unwrap().hash),
+                None,
+            );
+
+            let game_lock = info.game.lock().unwrap();
+            let cards = game_lock.get_cards();
+            drop(game_lock);
+            // TODO: Don't unwrap. Store lua error somehow.
+            let event = event.broadcast(&cards).unwrap();
+            if event.cancelled {
+                return;
+            }
+
             // TODO: Do error response if this fails.
             // FIXME: This doesn't send the changes to the opposing card.
             attacker

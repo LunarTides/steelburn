@@ -46,6 +46,20 @@ impl Games {
             player2_info,
         );
         let shared_game = Arc::new(Mutex::new(game));
+        shared_game
+            .lock()
+            .unwrap()
+            .player1
+            .lock()
+            .unwrap()
+            .set_game(shared_game.clone());
+        shared_game
+            .lock()
+            .unwrap()
+            .player2
+            .lock()
+            .unwrap()
+            .set_game(shared_game.clone());
         self.data
             .lock()
             .unwrap()

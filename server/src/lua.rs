@@ -122,6 +122,9 @@ impl LuaUserData for LuaCard {
     fn add_fields<F: LuaUserDataFields<Self>>(fields: &mut F) {
         // TODO: Add hash
         // fields.add_field_method_get("hash", |_, this| Ok(this.card.lock().unwrap().hash));
+        // TODO: Add location
+        // fields.add_field_method_get("location", |_, this| Ok(this.card.lock().unwrap().location));
+        // fields.add_field_method_set("location", |_, this| { ...; Ok() });
 
         fields.add_field_method_get("name", |_, this| Ok(this.card.lock().unwrap().name.clone()));
         fields.add_field_method_set("name", |_, this, val| {

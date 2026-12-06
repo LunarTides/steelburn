@@ -282,29 +282,6 @@ impl Card {
             return false;
         }
 
-        let event = Event::new_attack(self.hash, target.hash);
-
-        let mut cards = CardCollection::new();
-        if let Some(owner) = &self.owner {
-            cards.extend(owner.lock().unwrap().get_cards());
-            cards.extend(
-                owner
-                    .lock()
-                    .unwrap()
-                    .get_opponent()
-                    .lock()
-                    .unwrap()
-                    .get_cards(),
-            );
-        }
-        cards.erase(self);
-        cards.erase(target);
-        // TODO: Don't unwrap. Store lua error somehow.
-        let event = event.run(&cards).unwrap();
-        if event.cancelled {
-            return false;
-        }
-
         // Trade blows.
         // NOTE: Wrap for funsies :)
         self.set_health(self.health.wrapping_sub(target.attack));

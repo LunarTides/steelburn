@@ -1,6 +1,6 @@
 card.name = "The Coin"
 card.type = "spell"
-card.text = "Gain 1 Mana Crystal this turn only."
+card.text = "Gain 1 Mana Crystal this turn only. If this is in a hand, cards cannot be attacked."
 card.cost = 0
 
 function card.onplay(self, owner)
@@ -8,6 +8,10 @@ function card.onplay(self, owner)
 end
 
 function card.event(self, owner, event)
+    -- if self.location ~= "hand" then
+    --     return
+    -- end
+
     local attack = event:as_attack()
     if not attack then
         return
