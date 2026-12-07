@@ -207,6 +207,70 @@ pub struct AttackEvent {
     pub target: Shared<Target>,
 }
 
+impl AttackEvent {
+    pub fn simulate(&self) -> (Target, Target, bool) {
+        let attacker: Target;
+        let target: Target;
+        let success;
+
+        let attacker_lock = self.attacker.lock().unwrap();
+        let target_lock = self.target.lock().unwrap();
+
+        if let Some(atk) = &attacker_lock.card {
+            let shared_atk: SharedCard = atk.lock().unwrap().perfect_clone().into();
+            attacker = shared_atk.clone().into();
+
+            if let Some(tgt) = &target_lock.card {
+                let shared_tgt: SharedCard = tgt.lock().unwrap().clone().into();
+                target = shared_tgt.clone().into();
+
+                success = shared_atk
+                    .lock()
+                    .unwrap()
+                    .attack_card(&mut shared_tgt.lock().unwrap());
+            } else if let Some(tgt) = &target_lock.player {
+                let shared_tgt: SharedPlayer = tgt.lock().unwrap().clone().into();
+                target = shared_tgt.clone().into();
+
+                success = shared_atk
+                    .lock()
+                    .unwrap()
+                    .attack_player(&mut shared_tgt.lock().unwrap());
+            } else {
+                // TODO: Maybe turn `Target`s into enums to avoid invalid states?
+                unreachable!();
+            }
+        } else if let Some(atk) = &attacker_lock.player {
+            let shared_atk: SharedPlayer = atk.lock().unwrap().clone().into();
+            attacker = shared_atk.clone().into();
+
+            if let Some(tgt) = &target_lock.card {
+                let shared_tgt: SharedCard = tgt.lock().unwrap().clone().into();
+                target = shared_tgt.clone().into();
+
+                success = shared_atk
+                    .lock()
+                    .unwrap()
+                    .attack_card(&mut shared_tgt.lock().unwrap());
+            } else if let Some(tgt) = &target_lock.player {
+                let shared_tgt: SharedPlayer = tgt.lock().unwrap().clone().into();
+                target = shared_tgt.clone().into();
+
+                success = shared_atk
+                    .lock()
+                    .unwrap()
+                    .attack_player(&mut shared_tgt.lock().unwrap());
+            } else {
+                unreachable!();
+            }
+        } else {
+            unreachable!();
+        }
+
+        (attacker, target, success)
+    }
+}
+
 pub struct LuaAttackEvent {
     pub event: Shared<AttackEvent>,
 }
@@ -222,6 +286,17 @@ impl LuaUserData for LuaAttackEvent {
             Ok(<Shared<Target> as Into<LuaTarget>>::into(
                 this.event.lock().unwrap().target.clone(),
             ))
+        });
+    }
+
+    fn add_methods<M: LuaUserDataMethods<Self>>(methods: &mut M) {
+        methods.add_method("simulate", |_, this, ()| {
+            let (attacker, target, success) = this.event.lock().unwrap().simulate();
+
+            let attacker = LuaTarget::from(Shared::<Target>::from(attacker));
+            let target = LuaTarget::from(Shared::<Target>::from(target));
+
+            Ok((attacker, target, success))
         });
     }
 }

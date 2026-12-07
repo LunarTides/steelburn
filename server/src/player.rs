@@ -1,5 +1,5 @@
 use mlua::prelude::*;
-use std::{collections::HashMap, error::Error, fmt::Display, net::SocketAddr};
+use std::{collections::HashMap, error::Error, fmt::Display, net::SocketAddr, sync::Mutex};
 
 use serde::Serialize;
 use serde_json::Value;
@@ -291,7 +291,15 @@ impl Player {
     pub fn attack_card(&mut self, target: &mut Card) -> bool {
         true
     }
-    pub fn attack_player(&mut self, target: &mut Self) {}
+    pub fn attack_player(&mut self, target: &mut Self) -> bool {
+        true
+    }
+}
+
+impl From<Player> for SharedPlayer {
+    fn from(value: Player) -> Self {
+        Self::new(Mutex::new(value))
+    }
 }
 
 #[derive(Debug)]

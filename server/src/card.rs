@@ -110,26 +110,13 @@ impl Display for Card {
 
 impl Clone for Card {
     fn clone(&self) -> Self {
-        Self {
-            is_starting_player: self.is_starting_player,
-            name: self.name.clone(),
-            cost: self.cost,
-            text: self.text.clone(),
-            id: self.id.clone(),
-            owner: self.owner.clone(),
-            card_type: self.card_type.clone(),
-            location: self.location.clone(),
-            onplay: self.onplay.clone(),
-            event: self.event.clone(),
-            hash: Ulid::generate(),
-            has_sent_to_player1: false,
-            has_sent_to_player2: false,
-            changes: HashMap::new(),
-            lua_vm: self.lua_vm.clone(),
-            attack: self.attack,
-            health: self.health,
-            exhausted: true,
-        }
+        let mut clone = self.perfect_clone();
+        clone.hash = Ulid::generate();
+        clone.has_sent_to_player1 = false;
+        clone.has_sent_to_player2 = false;
+        clone.changes = HashMap::new();
+        clone.exhausted = true;
+        clone
     }
 }
 
@@ -249,6 +236,29 @@ impl Card {
         Some(info_lock.username.clone())
     }
 
+    pub fn perfect_clone(&self) -> Self {
+        Self {
+            is_starting_player: self.is_starting_player,
+            name: self.name.clone(),
+            cost: self.cost,
+            text: self.text.clone(),
+            id: self.id.clone(),
+            owner: self.owner.clone(),
+            card_type: self.card_type.clone(),
+            location: self.location.clone(),
+            onplay: self.onplay.clone(),
+            event: self.event.clone(),
+            hash: self.hash,
+            has_sent_to_player1: self.has_sent_to_player1,
+            has_sent_to_player2: self.has_sent_to_player2,
+            changes: self.changes.clone(),
+            lua_vm: self.lua_vm.clone(),
+            attack: self.attack,
+            health: self.health,
+            exhausted: self.exhausted,
+        }
+    }
+
     /// Removes the card from wherever it is.
     ///
     /// This tries removing the card from the owner's hand, deck, and board. This locks the owner mutex.
@@ -290,7 +300,9 @@ impl Card {
         self.set_exhausted(true);
         true
     }
-    pub fn attack_player(&mut self, target: &mut Player) {}
+    pub fn attack_player(&mut self, target: &mut Player) -> bool {
+        true
+    }
 }
 
 pub struct LuaCard {

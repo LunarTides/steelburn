@@ -20,6 +20,10 @@ function card.event(self, owner, event)
     local card_target = attack.target:as_card()
     if card_target then
         print("Attacked a card: " .. card_target.name)
+        local _, sim_target, result = attack:simulate()
+        print(sim_target:as_card().health)
+        print(result)
+
         event:cancel()
     end
 

@@ -76,3 +76,7 @@ function Event:as_attack() end
 ---@field attacker Target
 ---@field target Target
 AttackEvent = {}
+
+---Return a copy of how the attacker and target would look like after the attack.
+---@return Target attacker, Target target, boolean success
+function AttackEvent:simulate() end
