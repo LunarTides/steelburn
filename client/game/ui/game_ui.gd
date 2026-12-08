@@ -23,6 +23,7 @@ func _ready() -> void:
 	Game.opponent.changed.connect(_on_player_changed.bind(Game.opponent))
 	
 	Game.packet_handler.error_recieved.connect(_on_packet_error)
+	Game.packet_handler.message_recieved.connect(_on_packet_message)
 
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
@@ -49,3 +50,20 @@ func _on_packet_error(error: String):
 	)
 	
 	errors_container.add_child(error_node)
+
+
+func _on_packet_message(message: String, type: String):
+	if type == "error":
+		return _on_packet_error(message)
+	
+	# Create a new message node
+	var message_node: Control = ERROR.instantiate()
+	var message_label = message_node.get_node("Label")
+	message_label.text = message
+	message_label.modulate = Color.CYAN
+	
+	message_node.get_node("DismissButton").pressed.connect(func():
+		message_node.queue_free()
+	)
+	
+	errors_container.add_child(message_node)

@@ -5,6 +5,7 @@ use crate::{
     card::{LuaCard, SharedCard},
     card_collection::CardCollection,
     game::SharedGame,
+    netcode::packet::ResponsePacket,
     player::{LuaPlayer, SharedPlayer},
     target::{LuaTarget, Target},
 };

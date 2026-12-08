@@ -3,6 +3,7 @@ extends Object
 
 
 signal error_recieved(error: String)
+signal message_recieved(message: String, type: String)
 
 
 # Called when the node enters the scene tree for the first time.
@@ -50,6 +51,14 @@ func handle_changes(packet: ResponsePacket):
 			
 			if k == "location":
 				card.add_to_location()
+
+
+func message(packet: ResponsePacket):
+	var type = packet.data.type
+	if not type:
+		type = "info"
+	
+	message_recieved.emit(packet.data.text, type)
 
 
 func player_info(packet: ResponsePacket):

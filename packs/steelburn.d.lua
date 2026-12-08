@@ -40,6 +40,12 @@ Player = {}
 ---@param data table
 function Player:send_packet(type, data) end
 
+---Send a `message` packet to the player's client.
+---This message will be shown to the player.
+---@param text string The message
+---@param type? "info"|"error" The type of message to send
+function Player:send_message(text, type) end
+
 ---@class Target
 Target = {}
 

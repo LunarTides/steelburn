@@ -201,7 +201,7 @@ Gives information about the server. This is usually sent right after connecting 
   "data": {
     "deckcode": "Your deckcode", // Required
     "username": "Your Username", // Can be omitted
-    "public_key": "-----BEGIN PUBLIC KEY-----" // Can be omitted
+    "public_key": "-----BEGIN PUBLIC KEY-----", // Can be omitted
   }
 }
 ```
@@ -262,7 +262,7 @@ If sent to the server, it signals the game to end your turn. If received, you sh
 {
   "type": "play_card",
   "data": {
-    "hash": "01M4XVPMMJG44HZXAQ6DWB89DK"
+    "hash": "01M4XVPMMJG44HZXAQ6DWB89DK",
   }
 }
 ```
@@ -296,8 +296,8 @@ The `is_starting_player` field of the packet is who played the card.
 {
   "type": "opponent_player_info",
   "data": {
-    "username": "Opponent's Username"
-    "public_key": "-----BEGIN PUBLIC KEY-----" | "" // This can be any string. Be careful.
+    "username": "Opponent's Username",
+    "public_key": "-----BEGIN PUBLIC KEY-----" | "", // This can be any string. Be careful.
   }
 }
 ```
@@ -309,7 +309,7 @@ This has already been talked about further up.
 ```json
 {
   "type": "begin_game",
-  "is_starting_player": false | true
+  "is_starting_player": false | true,
   "data": {}
 }
 ```
@@ -322,7 +322,7 @@ This has already been talked about further up.
 {
   "type": "end_game",
   "data": {
-    "reason": "opponent_disconnected"
+    "reason": "opponent_disconnected",
   }
 }
 ```
@@ -388,7 +388,7 @@ You'll recieve this when you draw cards.
 {
   "type": "opponent_draw_cards",
   "data": {
-    "amount": 2
+    "amount": 2,
   }
 }
 ```
@@ -401,8 +401,8 @@ You'll recieve this when the opponent draws cards. You won't be able to see info
 {
   "type": "attack",
   "data": {
-    "attacker": "Player 1 | Player 2 | Card hash"
-    "target": "Player 1 | Player 2 | Card hash"
+    "attacker": "Player 1 | Player 2 | Card hash",
+    "target": "Player 1 | Player 2 | Card hash",
   }
 }
 ```
@@ -415,9 +415,9 @@ Attack a target using the attacker.
 {
   "type": "set_intention",
   "data": {
-    "type": "drag_hand" | "hover_hand" | "hover_board" | "hover_end_turn"
+    "type": "drag_hand" | "hover_hand" | "hover_board" | "hover_end_turn",
     "hand_index": 0, // Used in: drag_hand | hover_hand
-    "hash": "01M4XVPMMJG44HZXAQ6DWB89DK" // Used in: hover_board
+    "hash": "01M4XVPMMJG44HZXAQ6DWB89DK", // Used in: hover_board
   }
 }
 ```
@@ -439,11 +439,25 @@ If you are implmenting your own client, remember to send these intentions yourse
 ```json
 {
   "type": "clear_intentions",
-  "data": {}
+  "data": {},
 }
 ```
 
 Remove all currently active intentions.
+
+### Message
+
+```json
+{
+  "type": "message",
+  "data": {
+    "text": "Message",
+    "type": "info" | "error" | null,
+  }
+}
+```
+
+The server sends a message to the client. This should be shown to the user.
 
 ### Chat Message
 
@@ -451,7 +465,7 @@ Remove all currently active intentions.
 {
   "type": "chat_message",
   "data": {
-    "text": "Message"
+    "text": "Message",
   }
 }
 ```
@@ -466,7 +480,7 @@ These packets only work when cheats are enabled on the server. The server will t
 ```json
 {
   "type": "cheat_get_packs",
-  "data": {}
+  "data": {},
 }
 ```
 
@@ -488,11 +502,11 @@ Returns a list of all packs:
             "name": "Sheep",
             "cost": 1,
             ...
-          }
+          },
         ],
-      }
-    ]
-  }
+      },
+    ],
+  },
 }
 ```
 
@@ -504,7 +518,7 @@ Returns a list of all packs:
   "data": {
     "author": "steelburn", // The author of the pack.
     "pack": "epsilon", // The name of the pack.
-    "id": "The Coin" // The id of the card.
+    "id": "The Coin", // The id of the card.
   }
 }
 ```
@@ -530,7 +544,7 @@ Set the player associated with `is_starting_player`'s mana to `mana`.
 ```json
 {
   "type": "cheat_end_turn",
-  "data": {}
+  "data": {},
 }
 ```
 

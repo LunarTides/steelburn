@@ -369,6 +369,24 @@ impl LuaUserData for LuaPlayer {
             packet.send_to(&mut this.player.lock().unwrap()).unwrap();
             Ok(())
         });
+        methods.add_method(
+            "send_message",
+            |_, this, value: (String, Option<String>)| {
+                let is_starting_player = this.player.lock().unwrap().is_starting_player;
+
+                let mut packet = ResponsePacket::new(
+                    "message".into(),
+                    None,
+                    is_starting_player,
+                    HashMap::from([
+                        ("text".into(), value.0.into()),
+                        ("type".into(), value.1.into()),
+                    ]),
+                );
+                packet.send_to(&mut this.player.lock().unwrap()).unwrap();
+                Ok(())
+            },
+        );
     }
 }
 
