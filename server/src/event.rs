@@ -216,55 +216,63 @@ impl AttackEvent {
         let attacker_lock = self.attacker.lock().unwrap();
         let target_lock = self.target.lock().unwrap();
 
-        if let Some(atk) = &attacker_lock.card {
-            let shared_atk: SharedCard = atk.lock().unwrap().perfect_clone().into();
-            attacker = shared_atk.clone().into();
+        match &*attacker_lock {
+            Target::Card(attacker_card) => {
+                // Attacker is card
+                let shared_atk: SharedCard = attacker_card.lock().unwrap().perfect_clone().into();
+                attacker = shared_atk.clone().into();
 
-            if let Some(tgt) = &target_lock.card {
-                let shared_tgt: SharedCard = tgt.lock().unwrap().clone().into();
-                target = shared_tgt.clone().into();
+                match &*target_lock {
+                    Target::Card(target_card) => {
+                        // Target is card
+                        let shared_tgt: SharedCard = target_card.lock().unwrap().clone().into();
+                        target = shared_tgt.clone().into();
 
-                success = shared_atk
-                    .lock()
-                    .unwrap()
-                    .attack_card(&mut shared_tgt.lock().unwrap());
-            } else if let Some(tgt) = &target_lock.player {
-                let shared_tgt: SharedPlayer = tgt.lock().unwrap().clone().into();
-                target = shared_tgt.clone().into();
+                        success = shared_atk
+                            .lock()
+                            .unwrap()
+                            .attack_card(&mut shared_tgt.lock().unwrap());
+                    }
+                    Target::Player(target_player) => {
+                        // Target is player
+                        let shared_tgt: SharedPlayer = target_player.lock().unwrap().clone().into();
+                        target = shared_tgt.clone().into();
 
-                success = shared_atk
-                    .lock()
-                    .unwrap()
-                    .attack_player(&mut shared_tgt.lock().unwrap());
-            } else {
-                // TODO: Maybe turn `Target`s into enums to avoid invalid states?
-                unreachable!();
+                        success = shared_atk
+                            .lock()
+                            .unwrap()
+                            .attack_player(&mut shared_tgt.lock().unwrap());
+                    }
+                }
             }
-        } else if let Some(atk) = &attacker_lock.player {
-            let shared_atk: SharedPlayer = atk.lock().unwrap().clone().into();
-            attacker = shared_atk.clone().into();
+            Target::Player(player) => {
+                // Attacker is player
+                let shared_atk: SharedPlayer = player.lock().unwrap().clone().into();
+                attacker = shared_atk.clone().into();
 
-            if let Some(tgt) = &target_lock.card {
-                let shared_tgt: SharedCard = tgt.lock().unwrap().clone().into();
-                target = shared_tgt.clone().into();
+                match &*target_lock {
+                    Target::Card(target_card) => {
+                        // Target is card
+                        let shared_tgt: SharedCard = target_card.lock().unwrap().clone().into();
+                        target = shared_tgt.clone().into();
 
-                success = shared_atk
-                    .lock()
-                    .unwrap()
-                    .attack_card(&mut shared_tgt.lock().unwrap());
-            } else if let Some(tgt) = &target_lock.player {
-                let shared_tgt: SharedPlayer = tgt.lock().unwrap().clone().into();
-                target = shared_tgt.clone().into();
+                        success = shared_atk
+                            .lock()
+                            .unwrap()
+                            .attack_card(&mut shared_tgt.lock().unwrap());
+                    }
+                    Target::Player(target_player) => {
+                        // Target is player
+                        let shared_tgt: SharedPlayer = target_player.lock().unwrap().clone().into();
+                        target = shared_tgt.clone().into();
 
-                success = shared_atk
-                    .lock()
-                    .unwrap()
-                    .attack_player(&mut shared_tgt.lock().unwrap());
-            } else {
-                unreachable!();
+                        success = shared_atk
+                            .lock()
+                            .unwrap()
+                            .attack_player(&mut shared_tgt.lock().unwrap());
+                    }
+                }
             }
-        } else {
-            unreachable!();
         }
 
         (attacker, target, success)

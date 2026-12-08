@@ -348,7 +348,7 @@ impl LuaUserData for LuaPlayer {
         });
 
         fields.add_field_method_get("opponent", |_, this| {
-            Ok(<SharedPlayer as Into<LuaPlayer>>::into(
+            Ok(<SharedPlayer as Into<Self>>::into(
                 this.player.lock().unwrap().get_opponent(),
             ))
         });
