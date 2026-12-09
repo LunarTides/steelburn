@@ -1,6 +1,6 @@
 # Interacting with the server
 
-Connect a WebSocket client to the url hosting the server (`ws://ip_or_domainname:port`). The port is by default `56040`, but can be changed.
+Connect a WebSocket client to the url hosting the server (`wss://ip_or_domainname:port`). The port is by default `56040`, but can be changed.
 
 Once the request goes through and you get the `open` WebSocket event, you're successfully connected.
 
@@ -174,6 +174,77 @@ The changes field is very important. It usually looks something like this:
 }
 ```
 This means that Player 1's (the starting player) mana and empty mana has changed to 4, and that the card with the hash `01M876VWR1CDDVTJZ5QXKMEG2Y` has had its health changed to 1. This shows the changes that have happened since the last packet, and may be included with any response packet.
+
+## NAP
+The official server uses NAP (No Assumption Policy). This means the client shouldn't assume that the server will respond a certain way when it sends certain packets. Lets look at an example:
+
+If the client sends a `play_card` packet, and the server responds without an error, it might seem safe to assume that the player's mana has decreased by the cost of the card, and that the card has been moved to the board. But what if the card cost health or armor instead? What if it didn't move to the board, but stayed in the hand? Or maybe it moved directly to the deck instead.
+
+The way the server responds to packets are inherently unpredictable (especially if lots of packs are enabled). Rather than trying to predict this behavior, you should instead listen to what the server says. This is what the `changes` field of packets are used for. They are integral to making a working client.
+
+It is not hard to implement ways to listen to the changes. Here is some (possibly outdated) code from the official client that does this:
+```gd
+func _on_packet_received(packet: ResponsePacket):
+	handle_changes(packet)
+
+	# Call the corresponding function based on the packet type
+	var f = get(packet.type)
+	if f:
+		f.call(packet)
+
+
+func handle_changes(packet: ResponsePacket):
+	for key in packet.changes.keys():
+		var val = packet.changes[key]
+
+		# Handle Player 1 changes
+		if key == "Player 1":
+			# Assign all properties from the changes field to the player
+			for k in val.keys():
+				var v = val[k]
+				Game.starting_player[k] = v
+			continue
+
+		# Handle Player 2 changes
+		if key == "Player 2":
+			var relevant_player = Game.starting_player.get_opponent()
+			for k in val.keys():
+				var v = val[k]
+				relevant_player[k] = v
+			continue
+
+		# Cards
+		var card = Card.find_from_hash(key)
+		if not card:
+			continue
+
+		# Assign all properties from the changes field to the card
+		for k in val.keys():
+			var v = val[k]
+			card[k] = v
+
+
+func play_card(packet: ResponsePacket):
+	var player = packet.get_relevant_player()
+	if not player.is_opponent:
+		# If the player who played the card is the player belonging to the client, *we don't do anything.*
+		return
+
+	# Create the card from the `card` property in the packet data.
+	Card.create_from_dict(packet.data.card)
+```
+
+With the above code, it doesn't matter if the player loses mana, health, armor. Or where the card moves to, if it all. The `changes` field will report all. You just have to listen.
+
+Of course, this is just a recommendation. And NAP doesn't mean you _just_ have to follow the `changes` field. The packet `type` can include information the `changes` field cannot:
+```gd
+# Runs if the packet type is "end_turn"
+func end_turn(packet: ResponsePacket):
+	Game.our_turn = not Game.our_turn
+	Game.turn_ended.emit()
+```
+
+This is NOT an assumption, since the packet's type makes it clear that the turn has indeed ended. I recommend checking out `client/game/packet_handler.gd` for up-to-date code on how the official client handles these packets. Although some packets like `set_intention` and `chat_message` may be handled outside this file.
 
 ## Packets
 
