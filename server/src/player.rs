@@ -297,7 +297,7 @@ impl Player {
             .notify_death(self);
     }
 
-    pub fn is_dead(&self) -> bool {
+    pub const fn is_dead(&self) -> bool {
         self.health <= 0
     }
 

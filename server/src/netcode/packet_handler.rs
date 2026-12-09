@@ -345,13 +345,13 @@ fn attack(info: &Info, mut response: ResponsePacket) {
     let is_player_1 = game_lock.is_peer_starting_player(info.peer);
     drop(game_lock);
 
-    let attacker = _get_player_or_card(info, response.clone(), is_player_1, attacker, "attacker");
+    let attacker = get_player_or_card(info, response.clone(), is_player_1, attacker, "attacker");
     if attacker.is_none() {
         return;
     }
     let attacker = attacker.unwrap();
 
-    let target = _get_player_or_card(info, response.clone(), !is_player_1, target, "target");
+    let target = get_player_or_card(info, response.clone(), !is_player_1, target, "target");
     if target.is_none() {
         return;
     }
@@ -467,7 +467,7 @@ fn attack(info: &Info, mut response: ResponsePacket) {
     game_lock.send_packet(response);
 }
 
-fn _get_player_or_card(
+fn get_player_or_card(
     info: &Info,
     mut response: ResponsePacket,
     player1: bool,

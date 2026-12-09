@@ -43,10 +43,6 @@ impl PartialEq for Target {
 
         self_hash == other_hash
     }
-
-    fn ne(&self, other: &Self) -> bool {
-        !self.eq(other)
-    }
 }
 
 pub struct LuaTarget {

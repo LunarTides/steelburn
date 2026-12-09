@@ -220,7 +220,7 @@ impl Game {
         }
     }
 
-    pub fn notify_death(&mut self, player: &mut Player) {
+    pub fn notify_death(&mut self, player: &Player) {
         let mut packet = ResponsePacket::new(
             "end_game".into(),
             None,

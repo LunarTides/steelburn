@@ -200,11 +200,11 @@ fn handle_client_packet(
         handle_packet(cli, peer_map, games, peer, response);
     }
 
-    if let Some(game) = games.get_game_from_peer(peer) {
-        if !game.lock().unwrap().running {
-            // Game has stopped running.
-            games.remove_by_peer(peer);
-        }
+    if let Some(game) = games.get_game_from_peer(peer)
+        && !game.lock().unwrap().running
+    {
+        // Game has stopped running.
+        games.remove_by_peer(peer);
     }
 }
 
