@@ -116,6 +116,9 @@ func set_card_hovering(cardo: Cardo, hovering: bool):
 	
 	has_set_path_follow_progress = false
 	
+	if not path:
+		create_path()
+	
 	if path.curve.get_baked_length() > 0:
 		path.curve.remove_point(1)
 	

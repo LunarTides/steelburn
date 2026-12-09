@@ -18,6 +18,7 @@ use crate::{
     },
     pack::PackCollection,
     player::{LuaPlayer, SharedPlayer},
+    target::Target,
 };
 
 struct Info<'a> {
@@ -344,94 +345,115 @@ fn attack(info: &Info, mut response: ResponsePacket) {
     let is_player_1 = game_lock.is_peer_starting_player(info.peer);
     drop(game_lock);
 
-    let (attacker_card, attacker_player) =
-        _get_player_or_card(info, response.clone(), is_player_1, attacker, "attacker");
-    if attacker_card.is_none() && attacker_player.is_none() {
+    let attacker = _get_player_or_card(info, response.clone(), is_player_1, attacker, "attacker");
+    if attacker.is_none() {
+        return;
+    }
+    let attacker = attacker.unwrap();
+
+    let target = _get_player_or_card(info, response.clone(), !is_player_1, target, "target");
+    if target.is_none() {
+        return;
+    }
+    let target = target.unwrap();
+
+    if attacker == target {
+        response.error = Some("The attacker cannot attack itself.".into());
+
+        let game_lock = info.game.lock().unwrap();
+        let player = game_lock.get_player_from_peer(info.peer).unwrap();
+        let mut player_lock = player.lock().unwrap();
+        response.is_starting_player = player_lock.is_starting_player;
+        // TODO: Is unwrap safe here?
+        response.send_to(&mut player_lock).unwrap();
         return;
     }
 
-    let (target_card, target_player) =
-        _get_player_or_card(info, response.clone(), !is_player_1, target, "target");
-    if target_card.is_none() && target_player.is_none() {
-        return;
-    }
+    match attacker {
+        Target::Card(attacker_card) => {
+            match target {
+                Target::Card(target_card) => {
+                    // TODO: Put this in a function? We kinda want this to happen every time an attack happens.
+                    let event = Event::new_attack(
+                        info.game.clone(),
+                        Some(attacker_card.lock().unwrap().hash),
+                        None,
+                        Some(target_card.lock().unwrap().hash),
+                        None,
+                    );
 
-    if let Some(attacker) = attacker_card {
-        if let Some(target) = target_card {
-            // TODO: Put this in a function? We kinda want this to happen every time an attack happens.
-            let event = Event::new_attack(
-                info.game.clone(),
-                Some(attacker.lock().unwrap().hash),
-                None,
-                Some(target.lock().unwrap().hash),
-                None,
-            );
+                    let game_lock = info.game.lock().unwrap();
+                    let cards = game_lock.get_cards();
+                    drop(game_lock);
+                    // TODO: Don't unwrap. Store lua error somehow.
+                    let event = event.broadcast(&cards).unwrap();
+                    if event.cancelled {
+                        return;
+                    }
 
-            let game_lock = info.game.lock().unwrap();
-            let cards = game_lock.get_cards();
-            drop(game_lock);
-            // TODO: Don't unwrap. Store lua error somehow.
-            let event = event.broadcast(&cards).unwrap();
-            if event.cancelled {
+                    // TODO: Do error response if this fails.
+                    // FIXME: This doesn't send the changes to the opposing card.
+                    attacker_card
+                        .lock()
+                        .unwrap()
+                        .attack_card(&mut target_card.lock().unwrap());
+                }
+                Target::Player(target_player) => {
+                    // TODO: Put this in a function? We kinda want this to happen every time an attack happens.
+                    let event = Event::new_attack(
+                        info.game.clone(),
+                        Some(attacker_card.lock().unwrap().hash),
+                        None,
+                        None,
+                        Some(target_player.lock().unwrap().is_starting_player),
+                    );
+
+                    let game_lock = info.game.lock().unwrap();
+                    let cards = game_lock.get_cards();
+                    drop(game_lock);
+                    // TODO: Don't unwrap. Store lua error somehow.
+                    let event = event.broadcast(&cards).unwrap();
+                    if event.cancelled {
+                        return;
+                    }
+
+                    // TODO: Do error response if this fails.
+                    attacker_card
+                        .lock()
+                        .unwrap()
+                        .attack_player(&mut target_player.lock().unwrap());
+                }
+            }
+        }
+        Target::Player(attacker_player) => {
+            if attacker_player.lock().unwrap().peer != info.peer {
+                response.error = Some("You cannot attack using your opponent's hero.".into());
+
+                let game_lock = info.game.lock().unwrap();
+                let player = game_lock.get_player_from_peer(info.peer).unwrap();
+                let mut player_lock = player.lock().unwrap();
+                response.is_starting_player = player_lock.is_starting_player;
+                // TODO: Is unwrap safe here?
+                response.send_to(&mut player_lock).unwrap();
                 return;
             }
 
-            // TODO: Do error response if this fails.
-            // FIXME: This doesn't send the changes to the opposing card.
-            attacker
-                .lock()
-                .unwrap()
-                .attack_card(&mut target.lock().unwrap());
-        } else if let Some(target) = target_player {
-            // TODO: Put this in a function? We kinda want this to happen every time an attack happens.
-            let event = Event::new_attack(
-                info.game.clone(),
-                Some(attacker.lock().unwrap().hash),
-                None,
-                None,
-                Some(target.lock().unwrap().is_starting_player),
-            );
-
-            let game_lock = info.game.lock().unwrap();
-            let cards = game_lock.get_cards();
-            drop(game_lock);
-            // TODO: Don't unwrap. Store lua error somehow.
-            let event = event.broadcast(&cards).unwrap();
-            if event.cancelled {
-                return;
+            match target {
+                Target::Card(target_card) => {
+                    // TODO: Do error response if this fails.
+                    attacker_player
+                        .lock()
+                        .unwrap()
+                        .attack_card(&mut target_card.lock().unwrap());
+                }
+                Target::Player(target_player) => {
+                    // TODO: Do error response if this fails.
+                    attacker_player
+                        .lock()
+                        .unwrap()
+                        .attack_player(&mut target_player.lock().unwrap());
+                }
             }
-
-            // TODO: Do error response if this fails.
-            attacker
-                .lock()
-                .unwrap()
-                .attack_player(&mut target.lock().unwrap());
-        }
-    } else if let Some(attacker) = attacker_player {
-        if attacker.lock().unwrap().peer != info.peer {
-            response.error = Some("You cannot attack using your opponent's hero.".into());
-
-            let game_lock = info.game.lock().unwrap();
-            let player = game_lock.get_player_from_peer(info.peer).unwrap();
-            let mut player_lock = player.lock().unwrap();
-            response.is_starting_player = player_lock.is_starting_player;
-            // TODO: Is unwrap safe here?
-            response.send_to(&mut player_lock).unwrap();
-            return;
-        }
-
-        if let Some(target) = target_card {
-            // TODO: Do error response if this fails.
-            attacker
-                .lock()
-                .unwrap()
-                .attack_card(&mut target.lock().unwrap());
-        } else if let Some(target) = target_player {
-            // TODO: Do error response if this fails.
-            attacker
-                .lock()
-                .unwrap()
-                .attack_player(&mut target.lock().unwrap());
         }
     }
 
@@ -451,9 +473,8 @@ fn _get_player_or_card(
     player1: bool,
     string: &str,
     packet_key: &str,
-) -> (Option<SharedCard>, Option<SharedPlayer>) {
-    let mut card = None;
-    let mut player = None;
+) -> Option<Target> {
+    let target;
 
     if let Ok(hash) = Ulid::from_string(string) {
         let game_lock = info.game.lock().unwrap();
@@ -464,7 +485,9 @@ fn _get_player_or_card(
         };
         let player_lock = player.lock().unwrap();
 
-        card = if let Some(card) = player_lock.board.get_with_hash(hash) { Some(card) } else {
+        target = if let Some(card) = player_lock.board.get_with_hash(hash) {
+            Some(card.clone().into())
+        } else {
             drop(player_lock);
 
             let player = game_lock.get_player_from_peer(info.peer).unwrap();
@@ -475,9 +498,8 @@ fn _get_player_or_card(
             response.is_starting_player = player_lock.is_starting_player;
             // TODO: Is unwrap safe here?
             response.send_to(&mut player_lock).unwrap();
-            return (None, None);
+            return None;
         }
-        .cloned();
     } else if string.starts_with("Player ") {
         let Some(player_index) = string.split("Player ").nth(1) else {
             response.error = Some(format!(
@@ -490,14 +512,14 @@ fn _get_player_or_card(
             response.is_starting_player = player_lock.is_starting_player;
             // TODO: Is unwrap safe here?
             response.send_to(&mut player_lock).unwrap();
-            return (None, None);
+            return None;
         };
 
         let game_lock = info.game.lock().unwrap();
         if player_index == "1" {
-            player = Some(game_lock.player1.clone());
+            target = Some(game_lock.player1.clone().into());
         } else if player_index == "2" {
-            player = Some(game_lock.player2.clone());
+            target = Some(game_lock.player2.clone().into());
         } else {
             response.error = Some(format!(
                 "'attack' packet '{packet_key}' data field no such player '{string}'."
@@ -508,7 +530,7 @@ fn _get_player_or_card(
             response.is_starting_player = player_lock.is_starting_player;
             // TODO: Is unwrap safe here?
             response.send_to(&mut player_lock).unwrap();
-            return (None, None);
+            return None;
         }
     } else {
         response.error = Some(format!(
@@ -521,10 +543,10 @@ fn _get_player_or_card(
         response.is_starting_player = player_lock.is_starting_player;
         // TODO: Is unwrap safe here?
         response.send_to(&mut player_lock).unwrap();
-        return (None, None);
+        return None;
     }
 
-    (card, player)
+    target
 }
 
 fn cheat_get_packs(info: &Info, mut response: ResponsePacket) {

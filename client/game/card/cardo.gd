@@ -253,7 +253,7 @@ func send_hover_intention():
 			},
 		})
 		packet.send()
-	elif card.location == "Board":
+	elif card.location == "Board" or card.location == "Hero":
 		var packet := Packet.from({
 			"type": "set_intention",
 			"data": {
@@ -285,11 +285,13 @@ func send_drag_intention():
 
 func start_attack():
 	Game.target.all(self, func(target):
+		var attacker_hash = player.id if card.location == "Hero" else card.hash
+		
 		if target is Cardo:
 			var packet := Packet.from({
 				"type": "attack",
 				"data": {
-					"attacker": card.hash,
+					"attacker": attacker_hash,
 					"target": target.card.hash,
 				},
 			})
@@ -298,7 +300,7 @@ func start_attack():
 			var packet := Packet.from({
 				"type": "attack",
 				"data": {
-					"attacker": card.hash,
+					"attacker": attacker_hash,
 					"target": target.id,
 				},
 			})

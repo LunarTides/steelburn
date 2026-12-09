@@ -30,6 +30,25 @@ impl From<Target> for Shared<Target> {
     }
 }
 
+impl PartialEq for Target {
+    fn eq(&self, other: &Self) -> bool {
+        let self_hash = match self {
+            Self::Card(card) => card.lock().unwrap().hash.to_string(),
+            Self::Player(player) => player.lock().unwrap().get_indexed_name(),
+        };
+        let other_hash = match other {
+            Self::Card(card) => card.lock().unwrap().hash.to_string(),
+            Self::Player(player) => player.lock().unwrap().get_indexed_name(),
+        };
+
+        self_hash == other_hash
+    }
+
+    fn ne(&self, other: &Self) -> bool {
+        !self.eq(other)
+    }
+}
+
 pub struct LuaTarget {
     pub target: Shared<Target>,
 }
