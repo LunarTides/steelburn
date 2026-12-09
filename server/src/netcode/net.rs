@@ -199,6 +199,13 @@ fn handle_client_packet(
     if games.peer_in_game(peer) {
         handle_packet(cli, peer_map, games, peer, response);
     }
+
+    if let Some(game) = games.get_game_from_peer(peer) {
+        if !game.lock().unwrap().running {
+            // Game has stopped running.
+            games.remove_by_peer(peer);
+        }
+    }
 }
 
 fn handle_disconnect(peer_map: &PeerMap, queue: &Queue, games: &Games, addr: SocketAddr) {

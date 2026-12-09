@@ -33,6 +33,8 @@ pub struct Player {
     pub is_starting_player: bool,
     #[serde(skip)]
     pub info: SharedPlayerInfo,
+    pub health: i64,
+    pub max_health: i64,
     pub mana: i32,
     pub empty_mana: i32,
     pub max_mana: i32,
@@ -65,6 +67,9 @@ impl Player {
             sink,
             is_starting_player,
             info,
+            // TODO: Make this customizable using config file.
+            health: 30,
+            max_health: 30,
             mana: 0,
             empty_mana: 0,
             max_mana: 10,
@@ -241,6 +246,59 @@ impl Player {
         cards.extend(&self.oblivion.clone());
         // TODO: Add graveyard.
         cards
+    }
+
+    pub fn set_health(&mut self, health: i64) {
+        self.health = health;
+        self.changes.insert("health".into(), self.health.into());
+        self.check_death();
+    }
+    pub fn add_health(&mut self, health: i64) {
+        self.health = self.health.saturating_add(health);
+        if self.health > self.max_health {
+            self.health = self.max_health;
+        }
+
+        self.changes.insert("health".into(), self.health.into());
+        self.check_death();
+    }
+    pub fn reduce_health(&mut self, health: i64) {
+        self.health = self.health.saturating_sub(health);
+        self.changes.insert("health".into(), self.health.into());
+        self.check_death();
+    }
+
+    pub fn set_max_health(&mut self, max_health: i64) {
+        self.max_health = max_health;
+        self.changes
+            .insert("max_health".into(), self.max_health.into());
+    }
+    pub fn add_max_health(&mut self, max_health: i64) {
+        self.max_health = self.max_health.saturating_add(max_health);
+        self.changes
+            .insert("max_health".into(), self.max_health.into());
+    }
+    pub fn reduce_max_health(&mut self, max_health: i64) {
+        self.max_health = self.max_health.saturating_sub(max_health);
+        self.changes
+            .insert("max_health".into(), self.max_health.into());
+    }
+
+    pub fn check_death(&mut self) {
+        if !self.is_dead() {
+            return;
+        }
+
+        self.game
+            .clone()
+            .unwrap()
+            .lock()
+            .unwrap()
+            .notify_death(self);
+    }
+
+    pub fn is_dead(&self) -> bool {
+        self.health <= 0
     }
 
     pub fn set_mana(&mut self, mana: i32) {

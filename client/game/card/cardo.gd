@@ -4,6 +4,7 @@ extends Area3D
 enum RenderMode {
 	Default,
 	Board,
+	Hero,
 }
 
 signal hover_started
@@ -85,7 +86,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			if event.pressed:
-				if card.location == "Board" and not Game.target.selecting:
+				if (card.location == "Board" or card.location == "Hero") and not Game.target.selecting:
 					start_attack()
 			else:
 				Game.target.set_card_clicked(self)
@@ -140,16 +141,15 @@ func update_model():
 	card_mesh.visible = render_mode == RenderMode.Default
 	frame_mesh.visible = true
 	
-	if render_mode == RenderMode.Board:
-		#var attack_vector = Vector3(0.4, 0.05, -2.5)
-		#var health_vector = Vector3(-0.5, -0.1, -2.5)
-		var attack_vector = Vector3(0.3, 0.05, -1)
-		var health_vector = Vector3(-0.4, 0, -1)
-		attack_mesh.position += attack_vector
-		attack_label.position += attack_vector
-		health_mesh.position += health_vector
-		health_frame_mesh.position += health_vector
-		health_label.position += health_vector
+	if render_mode == RenderMode.Board or render_mode == RenderMode.Hero:
+		# Ugly but oh well
+		var attack_vector = Vector3(0.4, 0.05, -2)
+		var health_vector = Vector3(-0.5, 0, -2)
+		attack_mesh.position = Vector3(-0.8, 0.12, 2.069) + attack_vector
+		attack_label.position = Vector3(-1.22, 0.213, 1.924) + attack_vector
+		health_mesh.position = Vector3(1.402, 0.154, 2.346) + health_vector
+		health_frame_mesh.position = Vector3(1.402, 0.154, 2.409) + health_vector
+		health_label.position = Vector3(1.39, 0.437, 1.924) + health_vector
 		
 		# TODO: Maybe don't do this?
 		collision_shape.shape = collision_shape.shape.duplicate()

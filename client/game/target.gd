@@ -111,7 +111,7 @@ func set_card_hovering(cardo: Cardo, hovering: bool):
 		return
 	
 	# TODO: Allow selecting cards in hand?
-	if cardo.location != "Board":
+	if cardo.location != "Board" and cardo.location != "Hero":
 		return
 	
 	has_set_path_follow_progress = false

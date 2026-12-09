@@ -9,6 +9,7 @@ extends Node3D
 @export var opponent_hand: Node3D
 @export var player_board: Node3D
 @export var opponent_board: Node3D
+@export var heroes: Node3D
 
 
 # Called when the node enters the scene tree for the first time.

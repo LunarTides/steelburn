@@ -322,7 +322,7 @@ This has already been talked about further up.
 {
   "type": "end_game",
   "data": {
-    "reason": "opponent_disconnected",
+    "reason": "opponent_disconnected" | "Player 1 died" | "Player 2 died",
   }
 }
 ```

@@ -12,6 +12,15 @@ signal board_changed
 	set(value):
 		is_starting_player = value
 		emit_changed()
+# TODO: Don't assume this
+@export var health: int = 30:
+	set(value):
+		health = value
+		emit_changed()
+@export var max_health: int = 30:
+	set(value):
+		max_health = value
+		emit_changed()
 @export var mana: int = 0:
 	set(value):
 		mana = value
@@ -19,6 +28,10 @@ signal board_changed
 @export var empty_mana: int = 0:
 	set(value):
 		empty_mana = value
+		emit_changed()
+@export var max_mana: int = 0:
+	set(value):
+		max_mana = value
 		emit_changed()
 @export var hand_size: int = 0:
 	set(value):

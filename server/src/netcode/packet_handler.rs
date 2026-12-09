@@ -383,6 +383,24 @@ fn attack(info: &Info, mut response: ResponsePacket) {
                 .unwrap()
                 .attack_card(&mut target.lock().unwrap());
         } else if let Some(target) = target_player {
+            // TODO: Put this in a function? We kinda want this to happen every time an attack happens.
+            let event = Event::new_attack(
+                info.game.clone(),
+                Some(attacker.lock().unwrap().hash),
+                None,
+                None,
+                Some(target.lock().unwrap().is_starting_player),
+            );
+
+            let game_lock = info.game.lock().unwrap();
+            let cards = game_lock.get_cards();
+            drop(game_lock);
+            // TODO: Don't unwrap. Store lua error somehow.
+            let event = event.broadcast(&cards).unwrap();
+            if event.cancelled {
+                return;
+            }
+
             // TODO: Do error response if this fails.
             attacker
                 .lock()
@@ -390,6 +408,18 @@ fn attack(info: &Info, mut response: ResponsePacket) {
                 .attack_player(&mut target.lock().unwrap());
         }
     } else if let Some(attacker) = attacker_player {
+        if attacker.lock().unwrap().peer != info.peer {
+            response.error = Some("You cannot attack using your opponent's hero.".into());
+
+            let game_lock = info.game.lock().unwrap();
+            let player = game_lock.get_player_from_peer(info.peer).unwrap();
+            let mut player_lock = player.lock().unwrap();
+            response.is_starting_player = player_lock.is_starting_player;
+            // TODO: Is unwrap safe here?
+            response.send_to(&mut player_lock).unwrap();
+            return;
+        }
+
         if let Some(target) = target_card {
             // TODO: Do error response if this fails.
             attacker

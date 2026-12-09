@@ -301,6 +301,13 @@ impl Card {
         true
     }
     pub fn attack_player(&mut self, target: &mut Player) -> bool {
+        if self.exhausted {
+            return false;
+        }
+
+        target.set_health(target.health.wrapping_sub(self.attack));
+
+        self.set_exhausted(true);
         true
     }
 }

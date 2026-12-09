@@ -73,6 +73,12 @@ static func find_from_hash(hash: String) -> Card:
 		if board_index.size() > 0:
 			return board_index[0]
 	
+	# Check heroes
+	if Game.node.heroes.player1.card.hash == hash:
+		return Game.node.heroes.player1.card
+	if Game.node.heroes.player2.card.hash == hash:
+		return Game.node.heroes.player2.card
+	
 	return null
 
 
@@ -93,9 +99,9 @@ func add_to_location():
 
 
 func get_cardo() -> Cardo:
-	for loc in [Game.node.player_board, Game.node.player_hand, Game.node.opponent_board, Game.node.opponent_hand]:
-		for child: Cardo in loc.get_children():
-			if child.card.hash == hash:
+	for loc in [Game.node.player_board, Game.node.player_hand, Game.node.opponent_board, Game.node.opponent_hand, Game.node.heroes]:
+		for child in loc.get_children():
+			if child is Cardo and child.card.hash == hash:
 				return child
 	
 	return null

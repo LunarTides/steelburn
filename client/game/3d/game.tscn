@@ -7,6 +7,8 @@
 [ext_resource type="PackedScene" uid="uid://b612pe5kfmsno" path="res://game/3d/end_turn_button.tscn" id="4_4fuuu"]
 [ext_resource type="Script" uid="uid://b11go6xx3oejo" path="res://game/3d/player_board.gd" id="6_dakft"]
 [ext_resource type="Script" uid="uid://31cg5htaakit" path="res://game/target.gd" id="7_iqsg6"]
+[ext_resource type="Script" uid="uid://bfop6qbhbohag" path="res://game/3d/heroes.gd" id="7_rsl63"]
+[ext_resource type="Script" uid="uid://creg1l7j1vjp7" path="res://resources/card.gd" id="8_sslje"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_mq7fr"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -37,7 +39,23 @@ size = Vector2(20, 7.5)
 [sub_resource type="BoxShape3D" id="BoxShape3D_nbr8c"]
 size = Vector3(20.121338, 0.67663574, 2.1386719)
 
-[node name="Game" type="Node3D" unique_id=1283350713 node_paths=PackedStringArray("camera", "board", "target", "player_hand", "opponent_hand", "player_board", "opponent_board")]
+[sub_resource type="Resource" id="Resource_nbr8c"]
+script = ExtResource("8_sslje")
+name = "Test Hero"
+type = "Hero"
+location = "Hero"
+hash = "Player 1"
+metadata/_custom_type_script = "uid://creg1l7j1vjp7"
+
+[sub_resource type="Resource" id="Resource_rsl63"]
+script = ExtResource("8_sslje")
+name = "Test Hero"
+type = "Hero"
+location = "Hero"
+hash = "Player 2"
+metadata/_custom_type_script = "uid://creg1l7j1vjp7"
+
+[node name="Game" type="Node3D" unique_id=1283350713 node_paths=PackedStringArray("camera", "board", "target", "player_hand", "opponent_hand", "player_board", "opponent_board", "heroes")]
 script = ExtResource("1_h7iqs")
 camera = NodePath("Camera3D")
 board = NodePath("Board")
@@ -46,6 +64,7 @@ player_hand = NodePath("Hand/PlayerHand")
 opponent_hand = NodePath("Hand/OpponentHand")
 player_board = NodePath("Board/PlayerBoard")
 opponent_board = NodePath("Board/OpponentBoard")
+heroes = NodePath("Heroes")
 
 [node name="GameUI" parent="." unique_id=795391810 instance=ExtResource("2_dxrkv")]
 
@@ -104,6 +123,21 @@ render_mode = 1
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Board" unique_id=2068051956]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28948975, 0)
 shape = SubResource("BoxShape3D_nbr8c")
+
+[node name="Heroes" type="Node3D" parent="." unique_id=1303946699 node_paths=PackedStringArray("player1", "player2")]
+script = ExtResource("7_rsl63")
+player1 = NodePath("Player1")
+player2 = NodePath("Player2")
+
+[node name="Player1" parent="Heroes" unique_id=519160179 instance=ExtResource("1_l1rk1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, -5)
+card = SubResource("Resource_nbr8c")
+render_mode = 2
+
+[node name="Player2" parent="Heroes" unique_id=640092391 instance=ExtResource("1_l1rk1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, -13)
+card = SubResource("Resource_rsl63")
+render_mode = 2
 
 [node name="Target" type="Node" parent="." unique_id=372951235]
 script = ExtResource("7_iqsg6")

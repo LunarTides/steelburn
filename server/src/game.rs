@@ -1,4 +1,4 @@
-use std::{net::SocketAddr, sync::Mutex};
+use std::{collections::HashMap, net::SocketAddr, sync::Mutex};
 
 use log::{Level, log};
 use ulid::Ulid;
@@ -21,6 +21,7 @@ pub type SharedGame = Shared<Game>;
 #[derive(Debug)]
 pub struct Game {
     pub id: Ulid,
+    pub running: bool,
     pub player1: SharedPlayer,
     pub player1_peer: SocketAddr,
     pub player2: SharedPlayer,
@@ -70,6 +71,7 @@ impl Game {
             player2,
             player2_peer,
             id: Ulid::generate(),
+            running: true,
             turn: 0,
             current_player_peer: player1_peer,
             packs,
@@ -216,5 +218,23 @@ impl Game {
         } else {
             self.player1.clone()
         }
+    }
+
+    pub fn notify_death(&mut self, player: &mut Player) {
+        let mut packet = ResponsePacket::new(
+            "end_game".into(),
+            None,
+            player.is_starting_player,
+            HashMap::from([(
+                "reason".into(),
+                format!("{} died", player.get_indexed_name()).into(),
+            )]),
+        );
+        packet.send_to_sink(&player.sink).unwrap();
+        packet
+            .send_to_sink(&player.get_opponent().lock().unwrap().sink)
+            .unwrap();
+
+        self.running = false;
     }
 }
