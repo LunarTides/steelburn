@@ -138,9 +138,15 @@ func set_card_clicked(cardo: Cardo):
 	if hovering_target == cardo:
 		selecting = false
 		path.queue_free()
+		clear_intentions()
+		
+		if cardo.card.location == "Hero":
+			player_selected.emit(cardo.player)
+			target_callback.call(cardo.player)
+			return
+		
 		card_selected.emit(cardo)
 		target_callback.call(cardo)
-		clear_intentions()
 
 
 func set_intention(from: Node3D, to: Node3D):

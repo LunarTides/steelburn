@@ -284,13 +284,22 @@ func send_drag_intention():
 
 
 func start_attack():
-	Game.target.all(self, func(target: Node3D):
+	Game.target.all(self, func(target):
 		if target is Cardo:
 			var packet := Packet.from({
 				"type": "attack",
 				"data": {
 					"attacker": card.hash,
 					"target": target.card.hash,
+				},
+			})
+			packet.send()
+		elif target is Player:
+			var packet := Packet.from({
+				"type": "attack",
+				"data": {
+					"attacker": card.hash,
+					"target": target.id,
 				},
 			})
 			packet.send()

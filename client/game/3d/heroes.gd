@@ -14,6 +14,9 @@ func _ready() -> void:
 	player1.card.hash = "Player 1" if Game.player.is_starting_player else "Player 2"
 	player2.card.hash = "Player 2" if Game.player.is_starting_player else "Player 1"
 	
+	player1.player = Game.starting_player
+	player2.player = Game.starting_player.get_opponent()
+	
 	Game.player.changed.connect(_on_player_changed.bind(Game.player, player1))
 	Game.opponent.changed.connect(_on_player_changed.bind(Game.opponent, player2))
 
