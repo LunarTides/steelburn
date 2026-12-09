@@ -5,6 +5,7 @@ use serde::Deserialize;
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::HashMap;
+use std::error::Error;
 use std::{fmt::Display, sync::Mutex};
 use ulid::Ulid;
 
@@ -287,9 +288,9 @@ impl Card {
     }
 
     /// Locks both players.
-    pub fn attack_card(&mut self, target: &mut Self) -> bool {
+    pub fn attack_card(&mut self, target: &mut Self) -> Result<(), AttackError> {
         if self.exhausted {
-            return false;
+            return Err(AttackError::Exhausted);
         }
 
         // Trade blows.
@@ -298,19 +299,39 @@ impl Card {
         target.set_health(target.health.wrapping_sub(self.attack));
 
         self.set_exhausted(true);
-        true
+        Ok(())
     }
-    pub fn attack_player(&mut self, target: &mut Player) -> bool {
+    pub fn attack_player(&mut self, target: &mut Player) -> Result<(), AttackError> {
         if self.exhausted {
-            return false;
+            return Err(AttackError::Exhausted);
         }
 
         target.set_health(target.health.wrapping_sub(self.attack));
 
         self.set_exhausted(true);
-        true
+        Ok(())
     }
 }
+
+#[derive(Debug)]
+pub enum AttackError {
+    Exhausted,
+    NoAttack,
+}
+
+impl Display for AttackError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Exhausted => write!(
+                f,
+                "The attacker is exhausted. It cannot attack until next turn."
+            ),
+            Self::NoAttack => write!(f, "The attacker has no attack power."),
+        }
+    }
+}
+
+impl Error for AttackError {}
 
 pub struct LuaCard {
     pub card: SharedCard,

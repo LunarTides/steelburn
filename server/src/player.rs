@@ -7,7 +7,7 @@ use ulid::Ulid;
 
 use crate::{
     Shared,
-    card::{Card, Location, SharedCard, Type},
+    card::{AttackError, Card, Location, SharedCard, Type},
     card_collection::CardCollection,
     game::SharedGame,
     netcode::{
@@ -346,11 +346,13 @@ impl Player {
         Ok(card.lock()?.cost <= self.mana)
     }
 
-    pub fn attack_card(&mut self, target: &mut Card) -> bool {
-        true
+    pub fn attack_card(&mut self, target: &mut Card) -> Result<(), AttackError> {
+        // TODO: Implement
+        Err(AttackError::NoAttack)
     }
-    pub fn attack_player(&mut self, target: &mut Self) -> bool {
-        true
+    pub fn attack_player(&mut self, target: &mut Self) -> Result<(), AttackError> {
+        // TODO: Implement
+        Err(AttackError::NoAttack)
     }
 }
 

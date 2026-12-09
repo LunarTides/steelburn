@@ -2,7 +2,7 @@ use std::{collections::HashMap, sync::Mutex};
 
 use crate::{
     Shared,
-    card::{LuaCard, SharedCard},
+    card::{AttackError, LuaCard, SharedCard},
     card_collection::CardCollection,
     game::SharedGame,
     player::{LuaPlayer, SharedPlayer},
@@ -208,7 +208,7 @@ pub struct AttackEvent {
 }
 
 impl AttackEvent {
-    pub fn simulate(&self) -> (Target, Target, bool) {
+    pub fn simulate(&self) -> (Target, Target, Result<(), AttackError>) {
         let attacker: Target;
         let target: Target;
         let success;
@@ -298,13 +298,18 @@ impl LuaUserData for LuaAttackEvent {
     }
 
     fn add_methods<M: LuaUserDataMethods<Self>>(methods: &mut M) {
-        methods.add_method("simulate", |_, this, ()| {
-            let (attacker, target, success) = this.event.lock().unwrap().simulate();
+        methods.add_method("simulate", |lua, this, ()| {
+            let (attacker, target, result) = this.event.lock().unwrap().simulate();
 
             let attacker = LuaTarget::from(Shared::<Target>::from(attacker));
             let target = LuaTarget::from(Shared::<Target>::from(target));
 
-            Ok((attacker, target, success))
+            let result = match result {
+                Ok(()) => LuaNil,
+                Err(err) => err.into_lua_err().into_lua(lua).unwrap(),
+            };
+
+            Ok((attacker, target, result))
         });
     }
 }

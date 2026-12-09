@@ -88,5 +88,5 @@ function Event:as_attack() end
 AttackEvent = {}
 
 ---Return a copy of how the attacker and target would look like after the attack.
----@return Target attacker, Target target, boolean success
+---@return Target attacker, Target target, string|nil error
 function AttackEvent:simulate() end

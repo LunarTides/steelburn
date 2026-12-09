@@ -391,12 +391,21 @@ fn attack(info: &Info, mut response: ResponsePacket) {
                         return;
                     }
 
-                    // TODO: Do error response if this fails.
-                    // FIXME: This doesn't send the changes to the opposing card.
-                    attacker_card
+                    let result = attacker_card
                         .lock()
                         .unwrap()
                         .attack_card(&mut target_card.lock().unwrap());
+                    if let Err(err) = result {
+                        response.error = Some(err.to_string());
+
+                        let game_lock = info.game.lock().unwrap();
+                        let player = game_lock.get_player_from_peer(info.peer).unwrap();
+                        let mut player_lock = player.lock().unwrap();
+                        response.is_starting_player = player_lock.is_starting_player;
+                        // TODO: Is unwrap safe here?
+                        response.send_to(&mut player_lock).unwrap();
+                        return;
+                    }
                 }
                 Target::Player(target_player) => {
                     // TODO: Put this in a function? We kinda want this to happen every time an attack happens.
@@ -417,11 +426,21 @@ fn attack(info: &Info, mut response: ResponsePacket) {
                         return;
                     }
 
-                    // TODO: Do error response if this fails.
-                    attacker_card
+                    let result = attacker_card
                         .lock()
                         .unwrap()
                         .attack_player(&mut target_player.lock().unwrap());
+                    if let Err(err) = result {
+                        response.error = Some(err.to_string());
+
+                        let game_lock = info.game.lock().unwrap();
+                        let player = game_lock.get_player_from_peer(info.peer).unwrap();
+                        let mut player_lock = player.lock().unwrap();
+                        response.is_starting_player = player_lock.is_starting_player;
+                        // TODO: Is unwrap safe here?
+                        response.send_to(&mut player_lock).unwrap();
+                        return;
+                    }
                 }
             }
         }
@@ -440,18 +459,38 @@ fn attack(info: &Info, mut response: ResponsePacket) {
 
             match target {
                 Target::Card(target_card) => {
-                    // TODO: Do error response if this fails.
-                    attacker_player
+                    let result = attacker_player
                         .lock()
                         .unwrap()
                         .attack_card(&mut target_card.lock().unwrap());
+                    if let Err(err) = result {
+                        response.error = Some(err.to_string());
+
+                        let game_lock = info.game.lock().unwrap();
+                        let player = game_lock.get_player_from_peer(info.peer).unwrap();
+                        let mut player_lock = player.lock().unwrap();
+                        response.is_starting_player = player_lock.is_starting_player;
+                        // TODO: Is unwrap safe here?
+                        response.send_to(&mut player_lock).unwrap();
+                        return;
+                    }
                 }
                 Target::Player(target_player) => {
-                    // TODO: Do error response if this fails.
-                    attacker_player
+                    let result = attacker_player
                         .lock()
                         .unwrap()
                         .attack_player(&mut target_player.lock().unwrap());
+                    if let Err(err) = result {
+                        response.error = Some(err.to_string());
+
+                        let game_lock = info.game.lock().unwrap();
+                        let player = game_lock.get_player_from_peer(info.peer).unwrap();
+                        let mut player_lock = player.lock().unwrap();
+                        response.is_starting_player = player_lock.is_starting_player;
+                        // TODO: Is unwrap safe here?
+                        response.send_to(&mut player_lock).unwrap();
+                        return;
+                    }
                 }
             }
         }
