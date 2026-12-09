@@ -75,6 +75,14 @@ impl LuaUserData for LuaTarget {
                 _ => LuaNil,
             })
         });
+        methods.add_method("closest_player", |_, this, ()| {
+            Ok(match &*this.target.lock().unwrap() {
+                Target::Player(player) => <SharedPlayer as Into<LuaPlayer>>::into(player.clone()),
+                Target::Card(card) => <SharedPlayer as Into<LuaPlayer>>::into(
+                    card.lock().unwrap().owner.clone().unwrap(),
+                ),
+            })
+        });
     }
 }
 

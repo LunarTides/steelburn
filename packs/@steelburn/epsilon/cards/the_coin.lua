@@ -25,7 +25,7 @@ function card.event(self, owner, event)
         print(result)
 
         event:cancel()
-        owner:send_message("The Coin is blocking this attack.", "error")
+        attack.attacker:closest_player():send_message("The Coin is blocking this attack.", "error")
     end
 
     local player_target = attack.target:as_player()

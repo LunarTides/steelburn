@@ -65,6 +65,10 @@ function Target:as_card() end
 ---@return Player|nil
 function Target:as_player() end
 
+---Return the "closest" player to this target. If this target is a player, it returns the player. If this target is a card, it returns the card's owner.
+---@return Player
+function Target:closest_player() end
+
 ----- Events -----
 
 ---@class Event
