@@ -97,7 +97,7 @@ pub struct Card {
     pub attack: i64,
     pub health: i64,
     pub exhausted: bool,
-    pub target_on_play: TargetType,
+    pub target_on_play: Option<TargetType>,
     #[serde(skip)]
     pub target: Option<Target>,
 }
@@ -142,7 +142,9 @@ impl FromLua for Card {
         let attack = c.get::<i64>("attack").unwrap_or_default();
         let health = c.get::<i64>("health").unwrap_or_default();
 
-        let target_on_play = c.get::<TargetType>("target_on_play").unwrap_or_default();
+        let target_on_play = c
+            .get::<Option<TargetType>>("target_on_play")
+            .unwrap_or_default();
 
         Ok(Self {
             name,
@@ -172,6 +174,12 @@ impl Card {
         card.lua_vm = lua_vm;
 
         Ok(card)
+    }
+    /// Locks both cards.
+    pub fn is_equal(a: SharedCard, b: SharedCard) -> bool {
+        let a_hash = a.lock().unwrap().hash;
+        let b_hash = b.lock().unwrap().hash;
+        a_hash == b_hash
     }
 
     // TODO: Replace with enchantments?
@@ -237,7 +245,7 @@ impl Card {
         self.exhausted = exhausted;
         self.changes.insert("exhausted".into(), exhausted.into());
     }
-    pub fn set_target_on_play(&mut self, target_on_play: TargetType) {
+    pub fn set_target_on_play(&mut self, target_on_play: Option<TargetType>) {
         if self.target_on_play == target_on_play {
             return;
         }
@@ -353,6 +361,12 @@ impl Display for AttackError {
 }
 
 impl Error for AttackError {}
+
+impl PartialEq for Card {
+    fn eq(&self, other: &Self) -> bool {
+        self.hash == other.hash
+    }
+}
 
 pub struct LuaCard {
     pub card: SharedCard,

@@ -54,7 +54,9 @@ var dragging: bool = false:
 		
 		dragging = value
 		send_drag_intention()
+var targeting: bool = false
 var location: String
+var target_string: String
 
 
 # Called when the node enters the scene tree for the first time.
@@ -95,13 +97,29 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	
 	if event is InputEventMouseMotion:
-		if event.button_mask & MOUSE_BUTTON_LEFT == 1:
+		if event.button_mask & MOUSE_BUTTON_LEFT == 1 and not targeting:
 			# Move around.
 			dragging = true
 			drag_started.emit()
 			global_position = Game.camera.project_position(event.global_position, 9.8)
 	elif event is InputEventMouseButton:
-		if event.is_released() and dragging:
+		if event.pressed and card.target_on_play:
+			# TODO: Use `target.card` or `target.player` if needed
+			Game.target.all(self, func(target):
+				if target is Cardo:
+					target_string = target.card.hash
+				elif target is Player:
+					target_string = target.id
+				
+				request_play()
+			)
+			Game.target.cancelled.connect(func():
+				targeting = false
+			, CONNECT_ONE_SHOT)
+			targeting = true
+			return
+		
+		if event.is_released() and dragging and not targeting:
 			drag_ended.emit()
 			dragging = false
 			
@@ -196,7 +214,11 @@ func request_play():
 			"hash": card.hash,
 		},
 	})
+	if target_string:
+		packet.data.set("target", target_string)
 	packet.send()
+	target_string = ""
+	targeting = false
 
 
 func _on_mouse_entered() -> void:

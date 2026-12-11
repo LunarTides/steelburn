@@ -4,6 +4,7 @@ extends Node
 
 signal card_selected(cardo: Cardo)
 signal player_selected(player: Player)
+signal cancelled
 
 
 var selecting: bool = false
@@ -48,6 +49,7 @@ func _input(event: InputEvent) -> void:
 	if selecting and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
 		selecting = false
 		path.queue_free()
+		cancelled.emit()
 
 
 func all(from_node: Node3D, callback: Callable):
@@ -157,6 +159,9 @@ func set_intention(from: Node3D, to: Node3D):
 		return
 	
 	var from_string = from.card.hash if from is Cardo else from.id
+	if from.card.location == "Hand":
+		from_string = "hand_%s" % from.player.hand.find(from.card)
+	
 	var to_string = to.card.hash if to is Cardo else to.id
 	
 	var packet := Packet.from({
@@ -199,16 +204,25 @@ func _on_packet_received(packet: ResponsePacket):
 	if packet.type != "set_intention" or packet.data.get("type") != "target":
 		return
 	
-	var from_string = packet.data.get("from")
-	var to_string = packet.data.get("to")
+	var from_string: String = packet.data.get("from")
+	var to_string: String = packet.data.get("to")
 	
 	if from_string:
-		var card := Card.find_from_hash(from_string)
-		from = card.get_cardo()
+		if from_string.begins_with("hand_"):
+			var index = from_string.split("hand_")[1].to_int()
+			from = Game.node.opponent_hand.get_child(index)
+		else:
+			var card := Card.find_from_hash(from_string)
+			from = card.get_cardo()
 		create_path()
 	
 	if to_string:
-		var card := Card.find_from_hash(to_string)
-		var cardo := card.get_cardo()
+		var cardo: Node3D
+		if to_string.begins_with("hand_"):
+			var index = to_string.split("hand_")[1].to_int()
+			cardo = Game.node.opponent_hand.get_child(index)
+		else:
+			var card := Card.find_from_hash(to_string)
+			cardo = card.get_cardo()
 		path.curve.add_point(get_intention_position_of_target(cardo))
 		path.curve.set_point_tilt(1, PI)

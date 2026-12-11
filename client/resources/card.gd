@@ -46,6 +46,10 @@ extends Resource
 	set(value):
 		exhausted = value
 		emit_changed()
+@export var target_on_play: String:
+	set(value):
+		target_on_play = value
+		emit_changed()
 
 
 var owner: Player:

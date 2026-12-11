@@ -13,7 +13,7 @@
 ---@field is_in_hand boolean
 ---@field is_on_board boolean
 ---@field is_in_deck boolean
----@field target_on_play "none"|"all"|"players"|"minions"|"enemy_minions"|"friendly_minions" Make player choose a target before playing the card.
+---@field target_on_play "all"|"players"|"minions"|"enemy_minions"|"friendly_minions"|nil Make player choose a target before playing the card.
 ---@field target Target|nil The target that has been selected when using `target_on_play`.
 Card = {}
 

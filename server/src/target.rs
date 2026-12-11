@@ -130,7 +130,6 @@ impl From<Target> for LuaTarget {
 #[derive(Default, PartialEq, Eq, Serialize, Clone, Debug)]
 pub enum TargetType {
     #[default]
-    None,
     All,
     Players,
     Minions,
@@ -143,7 +142,6 @@ impl FromLua for TargetType {
         value.as_string().map_or_else(
             || Err(LuaError::runtime("The target type must be a string")),
             |value| match value.to_string_lossy().to_lowercase().as_str() {
-                "none" => Ok(Self::None),
                 "all" => Ok(Self::All),
                 "players" => Ok(Self::Players),
                 "minions" => Ok(Self::Minions),
@@ -158,7 +156,6 @@ impl FromLua for TargetType {
 impl IntoLua for TargetType {
     fn into_lua(self, lua: &Lua) -> LuaResult<LuaValue> {
         match self {
-            Self::None => Ok(lua.to_value("none")?),
             Self::All => Ok(lua.to_value("all")?),
             Self::Players => Ok(lua.to_value("players")?),
             Self::Minions => Ok(lua.to_value("minions")?),

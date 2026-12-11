@@ -18,7 +18,7 @@ use crate::{
     },
     pack::PackCollection,
     player::{LuaPlayer, SharedPlayer},
-    target::Target,
+    target::{Target, TargetType},
 };
 
 struct Info<'a> {
@@ -247,7 +247,71 @@ fn play_card(info: &Info, mut response: ResponsePacket) {
     }
 
     let player = game_lock.get_player_from_peer(info.peer).unwrap();
+    drop(game_lock);
     let mut player_lock = player.lock().unwrap();
+
+    // Target
+    if let Some(card) = player_lock.hand.get_with_hash(hash_ulid).cloned() {
+        let target_on_play = card.lock().unwrap().target_on_play.clone();
+        if let Some(target_on_play) = target_on_play {
+            let Some(target) = &target else {
+                response.error =
+                    Some("You have not selected a target to play this card on.".into());
+                response.is_starting_player = player_lock.is_starting_player;
+                // TODO: Is unwrap safe here?
+                response.send_to(&mut player_lock).unwrap();
+                return;
+            };
+
+            let error = match target_on_play {
+                TargetType::All => "",
+                TargetType::Players => match target {
+                    Target::Card(_) => "You cannot select a card.",
+                    Target::Player(_) => "",
+                },
+                TargetType::Minions => match target {
+                    Target::Card(_) => "",
+                    Target::Player(_) => "You cannot select a player.",
+                },
+                TargetType::EnemyMinions => match target {
+                    Target::Card(target_card) => {
+                        let is_starting_player = card.lock().unwrap().is_starting_player;
+                        let target_is_starting_player =
+                            target_card.lock().unwrap().is_starting_player;
+
+                        if is_starting_player == target_is_starting_player {
+                            "You cannot select a friendly card."
+                        } else {
+                            ""
+                        }
+                    }
+                    Target::Player(_) => "You cannot select a player.",
+                },
+                TargetType::FriendlyMinions => match target {
+                    Target::Card(target_card) => {
+                        let is_starting_player = card.lock().unwrap().is_starting_player;
+                        let target_is_starting_player =
+                            target_card.lock().unwrap().is_starting_player;
+
+                        if is_starting_player != target_is_starting_player {
+                            "You cannot select an enemy card."
+                        } else {
+                            ""
+                        }
+                    }
+                    Target::Player(_) => "You cannot select a player.",
+                },
+            };
+
+            if !error.is_empty() {
+                response.error = Some(error.into());
+                response.is_starting_player = player_lock.is_starting_player;
+                // TODO: Is unwrap safe here?
+                response.send_to(&mut player_lock).unwrap();
+                return;
+            }
+        }
+    }
 
     let card = match player_lock.play_card(hash_ulid) {
         Err(err) => {
@@ -305,7 +369,7 @@ fn play_card(info: &Info, mut response: ResponsePacket) {
     drop(player_lock);
 
     response.add_card("card", card);
-    game_lock.send_packet(response);
+    info.game.lock().unwrap().send_packet(response);
 }
 
 fn attack(info: &Info, mut response: ResponsePacket) {
