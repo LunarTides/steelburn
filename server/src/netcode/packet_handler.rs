@@ -203,6 +203,35 @@ fn play_card(info: &Info, mut response: ResponsePacket) {
     };
     log!(Level::Debug, "Playing '{hash_value}'.");
 
+    let mut target: Option<Target> = None;
+    if let Some(target_value) = response.request_data.get("target") {
+        let Some(target_string) = target_value.as_str() else {
+            response.error = Some("'play_card' packet 'hash' data field is not a string.".into());
+
+            let game_lock = info.game.lock().unwrap();
+            let player = game_lock.get_player_from_peer(info.peer).unwrap();
+            let mut player_lock = player.lock().unwrap();
+            response.is_starting_player = player_lock.is_starting_player;
+            // TODO: Is unwrap safe here?
+            response.send_to(&mut player_lock).unwrap();
+            return;
+        };
+
+        let Some(t) = Target::from_string(target_string, &info.game) else {
+            response.error = Some(format!("No such target '{target_string}'"));
+
+            let game_lock = info.game.lock().unwrap();
+            let player = game_lock.get_player_from_peer(info.peer).unwrap();
+            let mut player_lock = player.lock().unwrap();
+            response.is_starting_player = player_lock.is_starting_player;
+            // TODO: Is unwrap safe here?
+            response.send_to(&mut player_lock).unwrap();
+            return;
+        };
+
+        target = Some(t);
+    }
+
     let game_lock = info.game.lock().unwrap();
 
     let is_player_turn = game_lock.current_player_peer == info.peer;
@@ -240,7 +269,8 @@ fn play_card(info: &Info, mut response: ResponsePacket) {
     );
     drop(player_lock);
 
-    let card_lock = card.lock().unwrap();
+    let mut card_lock = card.lock().unwrap();
+    card_lock.target = target;
 
     // Run the `onplay` function on the lua side.
     if let Some(onplay) = &card_lock.onplay {

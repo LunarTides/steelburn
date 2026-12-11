@@ -4,7 +4,7 @@
 ---@field name string
 ---@field cost number
 ---@field text string
----@field type string
+---@field type "minion"|"spell"
 ---@field id string
 ---@field attack number
 ---@field health number
@@ -13,6 +13,8 @@
 ---@field is_in_hand boolean
 ---@field is_on_board boolean
 ---@field is_in_deck boolean
+---@field target_on_play "none"|"all"|"players"|"minions"|"enemy_minions"|"friendly_minions" Make player choose a target before playing the card.
+---@field target Target|nil The target that has been selected when using `target_on_play`.
 Card = {}
 
 ---Called when the card is played from the player's hand.

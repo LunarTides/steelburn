@@ -14,6 +14,9 @@ use crate::lua::LuaVM;
 use crate::player::LuaPlayer;
 use crate::player::Player;
 use crate::player::SharedPlayer;
+use crate::target::LuaTarget;
+use crate::target::Target;
+use crate::target::TargetType;
 
 #[derive(Debug, Default, Serialize, Clone, PartialEq, Eq)]
 pub enum Location {
@@ -94,6 +97,9 @@ pub struct Card {
     pub attack: i64,
     pub health: i64,
     pub exhausted: bool,
+    pub target_on_play: TargetType,
+    #[serde(skip)]
+    pub target: Option<Target>,
 }
 
 impl Display for Card {
@@ -136,6 +142,8 @@ impl FromLua for Card {
         let attack = c.get::<i64>("attack").unwrap_or_default();
         let health = c.get::<i64>("health").unwrap_or_default();
 
+        let target_on_play = c.get::<TargetType>("target_on_play").unwrap_or_default();
+
         Ok(Self {
             name,
             card_type,
@@ -146,6 +154,7 @@ impl FromLua for Card {
             event,
             attack,
             health,
+            target_on_play,
             hash: Ulid::generate(),
             ..Default::default()
         })
@@ -228,6 +237,16 @@ impl Card {
         self.exhausted = exhausted;
         self.changes.insert("exhausted".into(), exhausted.into());
     }
+    pub fn set_target_on_play(&mut self, target_on_play: TargetType) {
+        if self.target_on_play == target_on_play {
+            return;
+        }
+        self.target_on_play.clone_from(&target_on_play);
+        self.changes.insert(
+            "target_on_play".into(),
+            serde_json::to_value(target_on_play).unwrap(),
+        );
+    }
 
     /// Returns the name of the owner, if the card has an owner. This locks the owner mutex.
     pub fn get_owner_name(&self) -> Option<String> {
@@ -257,6 +276,8 @@ impl Card {
             attack: self.attack,
             health: self.health,
             exhausted: self.exhausted,
+            target_on_play: self.target_on_play.clone(),
+            target: self.target.clone(),
         }
     }
 
@@ -414,6 +435,35 @@ impl LuaUserData for LuaCard {
         fields.add_field_method_get("is_in_deck", |_, this| {
             Ok(this.card.lock().unwrap().location == Location::Deck)
         });
+
+        fields.add_field_method_get("target_on_play", |lua, this| {
+            Ok(this
+                .card
+                .lock()
+                .unwrap()
+                .target_on_play
+                .clone()
+                .into_lua(lua)
+                .unwrap())
+        });
+        fields.add_field_method_set("target_on_play", |_, this, val| {
+            this.card.lock().unwrap().set_target_on_play(val);
+            Ok(())
+        });
+        fields.add_field_method_get("target", |lua, this| {
+            this.card.lock().unwrap().target.as_ref().map_or_else(
+                || Ok(LuaNil),
+                |owner| {
+                    Ok(<Target as Into<LuaTarget>>::into(owner.clone())
+                        .into_lua(lua)
+                        .unwrap())
+                },
+            )
+        });
+        // fields.add_field_method_set("target", |_, this, val| {
+        //     this.card.lock().unwrap().target = val;
+        //     Ok(())
+        // });
     }
 }
 
