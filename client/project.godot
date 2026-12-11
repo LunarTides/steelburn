@@ -12,7 +12,7 @@ config_version=5
 
 config/name="steelburn"
 run/main_scene="uid://r6pj7x28jibn"
-config/features=PackedStringArray("4.7", "Forward Plus")
+config/features=PackedStringArray("4.8", "Forward Plus")
 config/icon="res://icon.svg"
 
 [autoload]
